@@ -200,6 +200,8 @@ const COLLECTION_GRID_COLUMNS = `
         cc.set_name,
         cc.number,
         cc.image_url,
+        -- TCGplayer's picture when the provider's does not load (CardImage).
+        cc.tcgplayer_product_id,
         -- A Riftbound battlefield is drawn on its side (CardImage reads it).
         cc.orientation,
         cc.attributes,
@@ -256,6 +258,8 @@ const COLLECTION_STORAGE_COLUMNS = `
         cc.set_name,
         cc.number,
         cc.image_url,
+        -- TCGplayer's picture when the provider's does not load (CardImage).
+        cc.tcgplayer_product_id,
         cc.orientation,
         cc.price_trend,
         cc.price_normal,

@@ -2421,6 +2421,52 @@ button, input, select, textarea {
   padding: 0.75rem 1rem;
 }
 
+/* Search & Add's rapid add panel and selection bar, stuck to the top together. */
+.search-sticky {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 30;
+}
+.rapid-add-panel {
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+.rapid-add-log {
+  max-height: min(220px, 20vh);
+}
+/* Both at once: tighter, to leave room for the results under them. */
+.search-sticky--both .rapid-add-panel {
+  margin-bottom: 0.5rem;
+}
+.search-sticky--both .rapid-add-log {
+  max-height: 5rem;
+}
+@media (max-width: 768px) {
+  /* Below the phone's own sticky header, which covers the status bar too. */
+  .search-sticky {
+    top: calc(3.25rem + max(env(safe-area-inset-top, 0px), var(--sat, 0px)));
+  }
+  .rapid-add-panel {
+    padding: 0.75rem;
+  }
+  .rapid-add-log {
+    max-height: 6rem;
+  }
+  .search-sticky--both .rapid-add-hints {
+    display: none;
+  }
+  .search-sticky--both .bulk-action-bar {
+    max-height: 22vh !important;
+  }
+}
+/* Too short a window (a phone on its side) to give the rapid panel a fixed place:
+   without the block, only the selection bar sticks, by its own style. */
+@media (max-height: 499px) {
+  .search-sticky {
+    display: contents;
+  }
+}
+
 @media (max-width: 1024px) {
   .quick-add-grid {
     grid-template-columns: 180px 1fr;

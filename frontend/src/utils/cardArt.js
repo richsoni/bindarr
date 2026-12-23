@@ -7,6 +7,15 @@ import { useSyncExternalStore } from 'react';
 
 export const artUrl = (cardId) => `/api/card-art/${encodeURIComponent(cardId)}.png`;
 
+// TCGplayer's own picture of a card's product, for when the provider's image does
+// not load (Scryfall's image host down, say). Nearly every Magic and Pokémon card
+// carries its TCGplayer product id. 400 pixels wide: enough for a grid tile and the
+// add drawer; TCGplayer serves no size between that and 1000.
+export function tcgplayerImageUrl(productId) {
+  const id = Number(productId);
+  return Number.isInteger(id) && id > 0 ? `https://tcgplayer-cdn.tcgplayer.com/product/${id}_400w.jpg` : null;
+}
+
 // Which cards have art, fetched once per page load. Without this, the only way to
 // find out would be to request the art and see if it 404s — which for a grid of a
 // few hundred artless cards means a few hundred pointless requests, every scroll.

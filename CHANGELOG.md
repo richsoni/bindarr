@@ -6,6 +6,16 @@ release also carries fuller notes on its
 
 ## [Unreleased]
 
+### Added
+- **Load 1000 more search results at once.** Search & Add has **Load 1000 more** beside the one-page button, with Stop. Results also show the card number beside the name.
+- **Rapid add stays in view.** Its panel sticks to the top of the screen while the results scroll under it, together with the selection bar when both are open, and **Clear** empties its list of cards just added.
+- **Enter adds the card.** Search & Add's add drawer opens with its Add button focused.
+- **Press / to search.** On Search & Add, / jumps to the name search, or to rapid add's number field when it is open, with the text selected so typing replaces it. Enter in the search leaves the field once the search is sent.
+
+### Fixed
+- **Card images fall back to TCGplayer's.** When a card's image does not load (Scryfall's image host being down, say), the card shows TCGplayer's picture of it before the drawn card back.
+- **Rapid add and the selection bar keep separate settings.** Setting a count, finish or condition in one no longer changes the other, which could add two of every selected card.
+
 ## [1.10.4] - 2026-12-01
 
 ### Added

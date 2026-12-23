@@ -21,6 +21,7 @@ import AddToListSelect from './AddToListSelect';
 import WishlistHeart, { AddSelectedToWishlist } from './WishlistHeart';
 import { useT } from '../utils/i18n';
 import { onActivateKey, useEscape } from '../utils/a11y';
+import { openModals } from '../utils/modalBehavior';
 import RiotNotice from './RiotNotice';
 import { apiErrorText } from '../utils/apiError';
 import { LatestRequest, isAbortError, sendJson } from '../utils/request';
@@ -40,9 +41,14 @@ const SEARCH_ERRORS = {
 // TCGplayer-catalogue game's first use in device mode) is asked for again this
 // often, so its sets turn up once it is done.
 const CATALOGUE_RETRY_MS = 10000;
+// What the second, bigger load button fetches, page by page. Past any set's size,
+// but not everything: a search as wide as
+// "a" matches tens of thousands, which neither the provider nor the grid can take
+// in one go; pressing it again carries on.
+const LOAD_MANY = 1000;
 const cataloguePending = (res) => res.headers?.get('X-Catalogue-Pending') === '1';
 
-function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
+function CardSearch({ active = true, onAddSuccess, onDataChanged, showToast, setActiveTab }) {
   const { t } = useT();
   const [query, setQuery] = useState('');
   const [numberQuery, setNumberQuery] = useState('');
@@ -72,6 +78,7 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadingMany, setLoadingMany] = useState(false);
   const [total, setTotal] = useState(null);
 
   // Multi-select for bulk add — the same hook, gesture and visuals the
@@ -93,6 +100,7 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
   const [rapidBusy, setRapidBusy] = useState(false);
   const [rapidLog, setRapidLog] = useState([]);
   const rapidInputRef = useRef(null);
+  const nameInputRef = useRef(null);
 
   // Filter states
   const [filterRarity, setFilterRarity] = useState('');
@@ -105,7 +113,14 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
 
-  // Form states. `quantity` and `printing` are the rapid and bulk bars' copies and
+  // The rapid bar's own condition, finish and copies per Enter. Kept apart from the
+  // selection bar's, which can be open beside it: a 2 set here for one double must
+  // not make every selected card two copies.
+  const [rapidCondition, setRapidCondition] = useState('Near Mint');
+  const [rapidPrinting, setRapidPrinting] = useState('Normal');
+  const [rapidQuantity, setRapidQuantity] = useState(1);
+
+  // Form states. `quantity` and `printing` are the selection bar's copies and
   // finish; the drawer counts copies per finish instead (`finishCounts`,
   // FinishQuantities), so one add can be two normal and a reverse holo.
   const [quantity, setQuantity] = useState(1);
@@ -168,6 +183,8 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
   useEffect(() => () => { searchReq.current.cancel(); printingReq.current.cancel(); }, []);
 
   // pageNum > 1 appends to the existing results instead of replacing them.
+  // Resolves true when there is probably another page after this one; a search
+  // that failed or was superseded resolves to nothing.
   const runSearch = async (pageNum, size = pageSize) => {
     const req = searchReq.current.begin();
     const append = pageNum > 1;
@@ -228,6 +245,7 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
         // Exactly one match means the search already identified the card (set +
         // number usually does). Skip the "click the only result" step.
         if (!append && data.length === 1 && !selectMode) openQuickAdd(data[0]);
+        return data.length >= size;
       } else {
         const errData = await response.json().catch(() => ({}));
         if (!req.isLatest()) return;
@@ -255,8 +273,29 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
     }
   };
 
+  // Page after page until LOAD_MANY more are in or the results run out. A new search, an error or Stop ends
+  // it, since runSearch then no longer answers true.
+  const loadMany = async () => {
+    setLoadingMany(true);
+    const lastPage = page + Math.ceil(LOAD_MANY / pageSize);
+    let next = page + 1;
+    while (next <= lastPage && await runSearch(next)) next++;
+    setLoadingMany(false);
+  };
+
+  const stopLoading = () => {
+    searchReq.current.cancel();
+    setLoadingMore(false);
+  };
+
   const handleSearch = (e) => {
-    if (e) e.preventDefault();
+    if (e) {
+      e.preventDefault();
+      // Enter leaves the field, so the keys that follow are the page's again (/
+      // to come back) and a phone puts its keyboard away to show the results.
+      const field = document.activeElement;
+      if (field && e.currentTarget.contains(field)) field.blur();
+    }
     if (!query && !numberQuery && !setCodeQuery) return;
     // Magic's name box also takes Scryfall syntax. Syntax that cannot be read is
     // named here, before a request; anything that reads goes to Scryfall intact.
@@ -399,7 +438,7 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
       body: JSON.stringify({
         card_id: card.id,
         quantity: copies,
-        condition,
+        condition: rapidCondition,
         printing: finish,
         language,
         game,
@@ -439,8 +478,8 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
     if (entry.error === 'quantity') { showToast(t('addFlow.rapidBadCount', { max: MAX_COPIES })); return; }
     setRapidBusy(true);
     try {
-      const copies = entry.quantity || parseInt(quantity, 10) || 1;
-      let finish = entry.printing || printing;
+      const copies = entry.quantity || parseInt(rapidQuantity, 10) || 1;
+      let finish = entry.printing || rapidPrinting;
       let hit = null;
       if (entry.error === 'finish') {
         // A letter for a finish this game does not have. It may be part of the
@@ -453,7 +492,7 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
           return;
         }
         hit = literal[0];
-        finish = printing;
+        finish = rapidPrinting;
       } else {
         const { number } = entry;
         const matches = await lookupInSet(number);
@@ -541,6 +580,7 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
     // The bars offer only the new game's finishes; one it lacks would be refused.
     const finishes = getPrintings(newGame).map(p => p.value);
     if (!finishes.includes(printing)) setPrinting(finishes[0]);
+    if (!finishes.includes(rapidPrinting)) setRapidPrinting(finishes[0]);
     if (!isLanguageSupported(newGame, searchLang)) {
       setSearchLang('en');
       setLanguage(langName('en'));
@@ -577,6 +617,34 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
     setCertNumber('');
   };
   useEscape(isDrawerOpen, closeDrawer);
+
+  // "/" jumps to where the next thing is typed, its text selected so typing
+  // replaces it: the card number field while rapid add can take one, otherwise
+  // the name search. Not while typing in a field (a "/" there is just a
+  // character), with the add drawer or a dialog open, or on a hidden tab.
+  useEffect(() => {
+    if (!active || isDrawerOpen) return;
+    const onKey = (e) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      if (openModals.length > 0) return;
+      const el = e.target;
+      if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return;
+      const rapid = rapidInputRef.current;
+      const field = rapidMode && rapid && !rapid.disabled ? rapid : nameInputRef.current;
+      if (!field) return;
+      e.preventDefault();
+      field.focus();
+      field.select();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active, isDrawerOpen, rapidMode]);
+  // The drawer opens with its Add button focused, so Enter adds the card as set.
+  // Only on opening: a language switch swaps the card while the drawer stays open.
+  const drawerAddRef = useRef(null);
+  useEffect(() => {
+    if (isDrawerOpen) drawerAddRef.current?.focus({ preventScroll: true });
+  }, [isDrawerOpen]);
 
   // The drawer's card: its game decides the finishes offered, and the price shown
   // is the first finish being added.
@@ -714,8 +782,11 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
               <label style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{t('search.cardName')}</label>
               <div style={{ position: 'relative' }}>
                 <input
+                  ref={nameInputRef}
                   type="text"
                   className="input-control"
+                  aria-keyshortcuts="/"
+                  title={t('search.slashHint')}
                   placeholder={t(game === 'mtg' ? 'search.namePlaceholderMtg' : game === 'riftbound' ? 'search.namePlaceholderRiftbound' : 'search.namePlaceholderPokemon')}
                   value={query}
                   onChange={(e) => { setQuery(e.target.value); setSyntaxError(null); }}
@@ -805,93 +876,164 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
         </form>
       </div>
 
-      {/* Rapid add: type a number, press Enter, next. */}
-      {rapidMode && (
-        <div className="glass-panel" style={{ marginBottom: '1.5rem', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem', borderLeft: '4px solid var(--accent-yellow)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <Zap size={18} style={{ color: 'var(--accent-yellow)' }} />
-            <strong style={{ color: 'var(--text-strong)', fontSize: '0.95rem' }}>
-              {setCodeQuery ? t('search.rapidToSet', { set: setCodeQuery.toUpperCase() }) : t('search.rapid')}
-            </strong>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              {t(setCodeQuery ? 'search.rapidReady' : 'search.rapidNeedsSet')}
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <input
-              ref={rapidInputRef}
-              type="text"
-              // Text, not a number pad: a number can end in a finish letter (123r)
-              // or carry a count (123x3).
-              inputMode="text"
-              autoCapitalize="none"
-              autoCorrect="off"
-              autoComplete="off"
-              spellCheck={false}
-              className="input-control"
-              placeholder={t('search.rapidNumberPlaceholder')}
-              value={rapidNumber}
-              // Never disabled mid-add: disabling blurs the field, and the
-              // refocus would land on a still-disabled element, forcing a click
-              // back in for every card. Re-entry is guarded in the handler.
-              disabled={!setCodeQuery}
-              onChange={(e) => setRapidNumber(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleRapidAdd(); } }}
-              style={{ flex: '1 1 180px', fontSize: '1.1rem', fontWeight: 700 }}
-            />
-            <select className="select-control" value={condition} onChange={(e) => setCondition(e.target.value)} style={{ fontSize: '0.75rem', maxWidth: '150px' }}>
-              {CONDITIONS.map(c => <option key={c} value={c}>{conditionLabel(t, c)}</option>)}
-            </select>
-            <select className="select-control" value={printing} onChange={(e) => setPrinting(e.target.value)} style={{ fontSize: '0.75rem', maxWidth: '150px' }}>
-              {gameFinishes.map(p => <option key={p.value} value={p.value}>{printingLabel(t, p.value, game)}</option>)}
-            </select>
-            <input
-              type="number"
-              min="1"
-              className="input-control"
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleRapidAdd(); } }}
-              title={t('search.copiesPerEnter')}
-              style={{ width: '80px', fontSize: '0.75rem' }}
-            />
-            {rapidBusy && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t('search.adding')}</span>}
-          </div>
-          <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
-            {rapidHints && <span>{t('addFlow.rapidHintFinishes', { list: rapidHints })} </span>}
-            <span>{t('addFlow.rapidHintCount')}</span>
-          </div>
-
-          {rapidLog.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', maxHeight: '220px', overflowY: 'auto' }}>
-              <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
-                {t('search.addedThisSession', { count: rapidLog.length })}
+      {/* Rapid add and the selection bar stay in view while the results scroll, as
+          one sticky block so that with both open neither covers the other. */}
+      {(rapidMode || selectMode) && (
+        <div className={`search-sticky${rapidMode && selectMode ? ' search-sticky--both' : ''}`}>
+          {/* Rapid add: type a number, press Enter, next. */}
+          {rapidMode && (
+            <div className="glass-panel rapid-add-panel" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', borderLeft: '4px solid var(--accent-yellow)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <Zap size={18} style={{ color: 'var(--accent-yellow)' }} />
+                <strong style={{ color: 'var(--text-strong)', fontSize: '0.95rem' }}>
+                  {setCodeQuery ? t('search.rapidToSet', { set: setCodeQuery.toUpperCase() }) : t('search.rapid')}
+                </strong>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                  {t(setCodeQuery ? 'search.rapidReady' : 'search.rapidNeedsSet')}
+                </span>
               </div>
-              {rapidLog.map(entry => (
-                <div key={entry.entryIds[0]} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: 'rgba(255,255,255,0.02)', padding: '0.35rem 0.6rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-glass)' }}>
-                  <CardImage card={entry.card} alt="" style={{ width: '28px', borderRadius: '3px' }} />
-                  <span style={{ fontSize: '0.8rem', color: 'var(--text-strong)', fontWeight: 600, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    #{entry.card.number} {displayName(entry.card)}
-                    {/* The finish, so a 123r reads back as the reverse holo it added. */}
-                    {entry.printing && (
-                      <span style={{ fontWeight: 500, color: entry.printing === 'Normal' ? 'var(--text-muted)' : 'var(--accent-yellow)' }}>
-                        {' · '}{printingLabel(t, entry.printing, entry.card.game || game)}
+
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <input
+                  ref={rapidInputRef}
+                  type="text"
+                  aria-keyshortcuts="/"
+                  title={t('search.slashHint')}
+                  // Text, not a number pad: a number can end in a finish letter (123r)
+                  // or carry a count (123x3).
+                  inputMode="text"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="input-control"
+                  placeholder={t('search.rapidNumberPlaceholder')}
+                  value={rapidNumber}
+                  // Never disabled mid-add: disabling blurs the field, and the
+                  // refocus would land on a still-disabled element, forcing a click
+                  // back in for every card. Re-entry is guarded in the handler.
+                  disabled={!setCodeQuery}
+                  onChange={(e) => setRapidNumber(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleRapidAdd(); } }}
+                  style={{ flex: '1 1 180px', fontSize: '1.1rem', fontWeight: 700 }}
+                />
+                <select className="select-control" value={rapidCondition} onChange={(e) => setRapidCondition(e.target.value)} style={{ fontSize: '0.75rem', maxWidth: '150px' }}>
+                  {CONDITIONS.map(c => <option key={c} value={c}>{conditionLabel(t, c)}</option>)}
+                </select>
+                <select className="select-control" value={rapidPrinting} onChange={(e) => setRapidPrinting(e.target.value)} style={{ fontSize: '0.75rem', maxWidth: '150px' }}>
+                  {gameFinishes.map(p => <option key={p.value} value={p.value}>{printingLabel(t, p.value, game)}</option>)}
+                </select>
+                <input
+                  type="number"
+                  min="1"
+                  className="input-control"
+                  value={rapidQuantity}
+                  onChange={(e) => setRapidQuantity(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleRapidAdd(); } }}
+                  title={t('search.copiesPerEnter')}
+                  style={{ width: '80px', fontSize: '0.75rem' }}
+                />
+                {rapidBusy && <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t('search.adding')}</span>}
+              </div>
+              <div className="rapid-add-hints" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+                {rapidHints && <span>{t('addFlow.rapidHintFinishes', { list: rapidHints })} </span>}
+                <span>{t('addFlow.rapidHintCount')}</span>
+              </div>
+
+              {rapidLog.length > 0 && (
+                <div className="rapid-add-log" style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', overflowY: 'auto' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                      {t('search.addedThisSession', { count: rapidLog.length })}
+                    </span>
+                    {/* Empties the list only: the cards it names stay added. */}
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ fontSize: '0.65rem', padding: '0.1rem 0.45rem' }}
+                      title={t('search.clearAddedHint')}
+                      onClick={() => { setRapidLog([]); rapidInputRef.current?.focus(); }}
+                    >
+                      {t('bulk.clear')}
+                    </button>
+                  </div>
+                  {rapidLog.map(entry => (
+                    <div key={entry.entryIds[0]} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', background: 'rgba(255,255,255,0.02)', padding: '0.35rem 0.6rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-glass)' }}>
+                      <CardImage card={entry.card} alt="" style={{ width: '28px', borderRadius: '3px' }} />
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-strong)', fontWeight: 600, flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        #{entry.card.number} {displayName(entry.card)}
+                        {/* The finish, so a 123r reads back as the reverse holo it added. */}
+                        {entry.printing && (
+                          <span style={{ fontWeight: 500, color: entry.printing === 'Normal' ? 'var(--text-muted)' : 'var(--accent-yellow)' }}>
+                            {' · '}{printingLabel(t, entry.printing, entry.card.game || game)}
+                          </span>
+                        )}
+                        {entry.qty > 1 ? ` ×${entry.qty}` : ''}
                       </span>
-                    )}
-                    {entry.qty > 1 ? ` ×${entry.qty}` : ''}
-                  </span>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem' }}
-                    onClick={() => undoRapidAdd(entry)}
-                  >
-                    <Undo2 size={12} /> {t('search.undo')}
-                  </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ fontSize: '0.7rem', padding: '0.2rem 0.5rem' }}
+                        onClick={() => undoRapidAdd(entry)}
+                      >
+                        <Undo2 size={12} /> {t('search.undo')}
+                      </button>
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
+          )}
+
+          {/* Bulk add bar — the collection's bulk bar, with this screen's actions. */}
+          {selectMode && (
+            <SelectionBar
+              count={selectedIds.size}
+              total={filteredAndSortedCards.length}
+              onSelectAll={() => setSelectedIds(new Set(filteredAndSortedCards.map(c => c.id)))}
+              onClear={clearSelection}
+              onDone={exitSelectMode}
+            >
+              <BarDivider />
+              <select className="select-control" value={condition} onChange={(e) => setCondition(e.target.value)} style={{ fontSize: '0.72rem', maxWidth: '150px', padding: '0.3rem 0.4rem' }}>
+                {CONDITIONS.map(c => <option key={c} value={c}>{conditionLabel(t, c)}</option>)}
+              </select>
+              {/* Only the finishes of the game being searched: a Magic card is never
+                  a Reverse Holofoil, and the server refuses one. */}
+              <select className="select-control" value={printing} onChange={(e) => setPrinting(e.target.value)} style={{ fontSize: '0.72rem', maxWidth: '150px', padding: '0.3rem 0.4rem' }}>
+                {gameFinishes.map(p => <option key={p.value} value={p.value}>{printingLabel(t, p.value, game)}</option>)}
+              </select>
+              <input
+                type="number"
+                min="1"
+                className="input-control"
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                title={t('search.copiesEachSelected')}
+                style={{ fontSize: '0.72rem', width: '70px', padding: '0.3rem 0.4rem' }}
+              />
+              <button
+                className="btn btn-primary"
+                style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}
+                disabled={bulkAdding || selectedIds.size === 0}
+                onClick={handleBulkAdd}
+              >
+                {bulkAdding ? t('search.adding') : t('search.addN', { count: selectedIds.size })}
+              </button>
+              <AddSelectedToWishlist
+                cardIds={() => filteredAndSortedCards.filter(c => selectedIds.has(c.id)).map(c => c.id)}
+                showToast={showToast}
+                disabled={selectedIds.size === 0}
+                style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}
+              />
+              <AddToListSelect
+                cardIds={() => filteredAndSortedCards.filter(c => selectedIds.has(c.id)).map(c => c.id)}
+                game={game}
+                showToast={showToast}
+                disabled={selectedIds.size === 0}
+                style={{ fontSize: '0.72rem', maxWidth: '160px', padding: '0.3rem 0.4rem' }}
+              />
+            </SelectionBar>
           )}
         </div>
       )}
@@ -994,57 +1136,6 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
         </div>
       )}
 
-      {/* Bulk add bar — the collection's bulk bar, with this screen's actions. */}
-      {selectMode && (
-        <SelectionBar
-          count={selectedIds.size}
-          total={filteredAndSortedCards.length}
-          onSelectAll={() => setSelectedIds(new Set(filteredAndSortedCards.map(c => c.id)))}
-          onClear={clearSelection}
-          onDone={exitSelectMode}
-        >
-          <BarDivider />
-          <select className="select-control" value={condition} onChange={(e) => setCondition(e.target.value)} style={{ fontSize: '0.72rem', maxWidth: '150px', padding: '0.3rem 0.4rem' }}>
-            {CONDITIONS.map(c => <option key={c} value={c}>{conditionLabel(t, c)}</option>)}
-          </select>
-          {/* Only the finishes of the game being searched: a Magic card is never
-              a Reverse Holofoil, and the server refuses one. */}
-          <select className="select-control" value={printing} onChange={(e) => setPrinting(e.target.value)} style={{ fontSize: '0.72rem', maxWidth: '150px', padding: '0.3rem 0.4rem' }}>
-            {gameFinishes.map(p => <option key={p.value} value={p.value}>{printingLabel(t, p.value, game)}</option>)}
-          </select>
-          <input
-            type="number"
-            min="1"
-            className="input-control"
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            title={t('search.copiesEachSelected')}
-            style={{ fontSize: '0.72rem', width: '70px', padding: '0.3rem 0.4rem' }}
-          />
-          <button
-            className="btn btn-primary"
-            style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}
-            disabled={bulkAdding || selectedIds.size === 0}
-            onClick={handleBulkAdd}
-          >
-            {bulkAdding ? t('search.adding') : t('search.addN', { count: selectedIds.size })}
-          </button>
-          <AddSelectedToWishlist
-            cardIds={() => filteredAndSortedCards.filter(c => selectedIds.has(c.id)).map(c => c.id)}
-            showToast={showToast}
-            disabled={selectedIds.size === 0}
-            style={{ fontSize: '0.72rem', padding: '0.3rem 0.6rem' }}
-          />
-          <AddToListSelect
-            cardIds={() => filteredAndSortedCards.filter(c => selectedIds.has(c.id)).map(c => c.id)}
-            game={game}
-            showToast={showToast}
-            disabled={selectedIds.size === 0}
-            style={{ fontSize: '0.72rem', maxWidth: '160px', padding: '0.3rem 0.4rem' }}
-          />
-        </SelectionBar>
-      )}
-
       {/* Search Results Grid */}
       {cards.length > 0 && filteredAndSortedCards.length > 0 && (
         <div className="card-grid" aria-busy={loading} style={loading ? { opacity: 0.55, transition: 'opacity 0.15s' } : undefined}>
@@ -1085,7 +1176,10 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
                   )}
                 </div>
                 <div className="tcg-card-info">
-                  <div className="tcg-card-name">{displayName(card)}</div>
+                  <div className="tcg-card-name" title={displayName(card)}>
+                    {card.number && <span style={{ color: 'var(--text-secondary)' }}>#{card.number} </span>}
+                    {displayName(card)}
+                  </div>
                   {/* Second line only when the localized name needs help: the
                       English name where a provider gives us one (Magic always
                       does), otherwise the set code — language-independent, and the
@@ -1112,7 +1206,7 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
 
       {/* Load More */}
       {!loading && hasMore && cards.length > 0 && (
-        <div style={{ display: 'flex', justifyContent: 'center', margin: '1.5rem 0' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', margin: '1.5rem 0' }}>
           <button
             type="button"
             className="btn btn-secondary"
@@ -1121,6 +1215,14 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
           >
             {loadingMore ? t('common.loading') : t('search.loadMore', { count: pageSize })}
           </button>
+          {loadingMany ? (
+            <>
+              <button type="button" className="btn btn-secondary" onClick={stopLoading}>{t('common.stop')}</button>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t('search.loadedSuffix', { loaded: cards.length })}</span>
+            </>
+          ) : (
+            <button type="button" className="btn btn-secondary" disabled={loadingMore} onClick={loadMany}>{t('search.loadMore', { count: LOAD_MANY })}</button>
+          )}
         </div>
       )}
 
@@ -1215,7 +1317,7 @@ function CardSearch({ onAddSuccess, onDataChanged, showToast, setActiveTab }) {
                   <button type="button" className="btn btn-secondary" onClick={closeDrawer}>{t('common.cancel')}</button>
                   <WishlistHeart card={selectedCard} showToast={showToast} variant="button" size={14} />
                   <AddToListSelect cardIds={[selectedCard.id]} game={drawerGame} showToast={showToast} />
-                  <button type="submit" className="btn btn-primary" disabled={drawerCopies === 0 || drawerAdding}>
+                  <button ref={drawerAddRef} type="submit" className="btn btn-primary" disabled={drawerCopies === 0 || drawerAdding}>
                     {drawerAdding ? t('search.adding') : t('addFlow.addCopies', { count: drawerCopies })}
                   </button>
                 </div>
