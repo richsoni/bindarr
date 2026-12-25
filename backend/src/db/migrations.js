@@ -1080,6 +1080,13 @@ async function initDb() {
   // The price a sale fetched: per copy sold, and for the deal as a whole.
   await addColumns('external_transactions', { sale_total: 'REAL' });
   await addColumns('external_transaction_items', { sale_price: 'REAL' });
+  // Each given line's whole copy and lot (utils/saleEntry), kept after the trash
+  // purges the copy. Filled once, in the boot that adds the column, from the
+  // copies still in the trash.
+  if ((await addColumns('external_transaction_items', { entry_json: 'TEXT' })).length) {
+    const filled = await require('../utils/saleEntry').backfillFromTrash();
+    if (filled) console.log(`Kept the copy and lot of ${filled} deal line(s) from the trash.`);
+  }
   // CHECK constraints a release widened: a database made before keeps its old one
   // until the table is rebuilt (rebuildTable). After every addColumns call on each.
   await widenCheck('collection', 'printing', require('../../../shared/copyAttributes.mjs').PRINTINGS);
