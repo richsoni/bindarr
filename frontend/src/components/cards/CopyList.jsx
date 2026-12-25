@@ -7,6 +7,7 @@ import CollectionTable from '../CollectionTable';
 import CardsHead from './CardsHead';
 import CopyBar from './CopyBar';
 import FilterList, { FilterChips } from './FilterList';
+import ClassicFilters from './ClassicFilters';
 import { CollectionRow, CollectionTile } from './CopyTile';
 import { SORT_KEYS, copiesIn, describeCopies, filterCopies, filtersOn, inScope, sortCopies, stackOptionsOf } from '../../utils/cardsView';
 import { cardKeys, focusCard } from '../../utils/cardKeys';
@@ -32,6 +33,7 @@ import { isOffline } from '../../utils/offline';
 import { sendJson } from '../../utils/request';
 import { apiErrorText } from '../../utils/apiError';
 import { useT } from '../../utils/i18n';
+import { useClassicFilters } from '../../utils/classicFilters';
 
 const VIEWS = [['gallery', 'pictures', LayoutGrid], ['list', 'list', List], ['table', 'table', Table2]];
 const idsOf = (item) => item.member_ids || [item.entry_id];
@@ -44,6 +46,7 @@ export default function CopyList({
 }) {
   const { t } = useT();
   const phone = usePhone();
+  const classic = useClassicFilters();
   const { refreshing, refetch, mutate, optimistic } = source;
   const beside = useMediaQuery('(min-width: 820px)');
   const [opened, setOpened] = useState(null); // the tile whose panel is open
@@ -349,14 +352,17 @@ export default function CopyList({
       )}
 
       {phone && kind === 'unsorted' && extra && <div className="cards-below">{extra}</div>}
-      {filtering && (
+      {filtering && classic && (
+        <ClassicFilters view={view} set={set} clear={clear} rows={here} places={places} tags={tags} game={game} on={on} />
+      )}
+      {filtering && !classic && (
         <FilterList
           view={view} set={set} clear={clear} rows={here} places={places} tags={tags} game={game} syntax={syntax} on={on} count={count} phone={phone} about={about}
           tools={<div className="find-tools">{look}{!selectMode && choose}</div>} onClose={() => setFiltering(false)}
         />
       )}
       {asks}
-      {syntax?.error && !filtering && <p role="alert" className="cards-bad">{t('cards.badSearch')}</p>}
+      {syntax?.error && (!filtering || classic) && <p role="alert" className="cards-bad">{t('cards.badSearch')}</p>}
 
       {selectMode && (
         <CopyBar picks={picks} rows={all} places={places} game={game} stamp={stamp} showToast={showToast} onChanged={() => { refresh(); reloadTags(); }} />

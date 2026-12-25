@@ -8,6 +8,7 @@ import { apiErrorText } from '../../utils/apiError';
 import NavTabsSettings from '../NavTabsSettings';
 import FeedSwitch from './FeedSwitch';
 import SettingsSwitch from './SettingsSwitch';
+import { setClassicFilters, useClassicFilters } from '../../utils/classicFilters';
 import LanguageChoice from './LanguageChoice';
 
 // The app, very small: its top, its tabs and three cards, in one of the looks.
@@ -36,6 +37,7 @@ export default function LookSection({ user, onUpdateUser, showToast }) {
   const games = useShownGames();
   const [size, setSize] = useState(textSize);
   const [still, setStill] = useState(lessMovement);
+  const classic = useClassicFilters();
   const userRef = useRef(user);
   useEffect(() => { userRef.current = user; }, [user]);
 
@@ -129,6 +131,7 @@ export default function LookSection({ user, onUpdateUser, showToast }) {
           </span>
         </div>
         <SettingsSwitch label={t('look.still')} hint={t('look.stillHint')} checked={still} onChange={(on) => { setLessMovement(on); setStill(on); }} />
+        <SettingsSwitch label={t('look.classicFilters')} hint={t('look.classicFiltersHint')} checked={classic} onChange={setClassicFilters} />
         <LanguageChoice />
       </div>
     </>
