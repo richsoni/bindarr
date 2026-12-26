@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ebaySearchUrl, shopLinks } from './marketplaceLinks.js';
+import { ebaySearchUrl, ebaySoldUrl, shopLinks } from './marketplaceLinks.js';
 
 const jinx = { id: 'riftbound-1', game: 'riftbound', name: 'Jinx, Loose Cannon', number: '202', set_name: 'Origins' };
 
@@ -11,6 +11,20 @@ test('an eBay search names the game, the card and its number, and stops at the m
   assert.equal(url.searchParams.get('_udhi'), '12.50');
   for (const max of [null, undefined, 0]) assert.equal(new URL(ebaySearchUrl(jinx, { max })).searchParams.has('_udhi'), false);
   assert.equal(ebaySearchUrl({ game: 'mtg' }), null);
+});
+
+test('eBay sales are looked up by the exact name and the words of the set, and by the front of a card with two faces', () => {
+  const url = new URL(ebaySoldUrl({ game: 'mtg', name: 'Plated Sliver', set_name: 'Legions' }));
+  assert.equal(url.searchParams.get('_nkw'), '"Plated Sliver" Legions');
+  assert.equal(url.searchParams.get('_sacat'), '220');
+  assert.equal(url.searchParams.get('LH_Sold'), '1');
+  const nameOf = (name) => new URL(ebaySoldUrl({ name })).searchParams.get('_nkw');
+  assert.equal(nameOf('Delver of Secrets // Insectile Aberration'), '"Delver of Secrets"');
+  assert.equal(nameOf('Kongming, "Sleeping Dragon"'), '"Kongming, Sleeping Dragon"');
+  const setOf = (set_name) => new URL(ebaySoldUrl({ name: 'Opt', set_name })).searchParams.get('_nkw');
+  assert.equal(setOf('Secret Lair - Artist (Foil), Vol. 2'), '"Opt" Secret Lair Artist Foil Vol. 2');
+  assert.equal(setOf('Spider-Man'), '"Opt" Spider-Man', 'a hyphen inside a word stays');
+  assert.equal(ebaySoldUrl({ game: 'mtg' }), null);
 });
 
 test('a custom card is looked for by its name and set', () => {

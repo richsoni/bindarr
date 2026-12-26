@@ -96,6 +96,17 @@ export function ebaySearchUrl(card, { max = null } = {}) {
   return `https://www.ebay.com/sch/i.html?${query.join('&')}`;
 }
 
+// What the card sold for on eBay: the finished sales with its exact name and, anywhere in the
+// title, the words of its set, in Toys & Hobbies (220), the category eBay files card games
+// under. Of a card with two faces the front's name, as sellers rarely write out both.
+// Outside the quotes eBay reads ( ) , * and a leading - as commands, so the set loses them.
+export function ebaySoldUrl(card) {
+  const name = String(card?.name || '').split(' // ')[0].replace(/"/g, '').trim();
+  if (!name) return null;
+  const set = String(card.set_name || '').replace(/["(),*]|(^|\s)-+/g, ' ').replace(/\s+/g, ' ').trim();
+  return `https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(`"${name}" ${set}`.trim())}&_sacat=220&LH_Sold=1`;
+}
+
 // Where to look for the card, for a menu: [{ key, label, url }], `label` a translation key.
 // The shops that have a page for it come first, then the eBay search.
 export function shopLinks(card, { max = null } = {}) {

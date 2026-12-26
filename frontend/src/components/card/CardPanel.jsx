@@ -31,7 +31,7 @@ import { pickCopies, reachOf } from '../../utils/copyForm';
 import { placeOfCopy, placeText } from '../../utils/finder';
 import { gameInfo, gameOfCard } from '../../utils/games';
 import { displayName, langLabel, setReference } from '../../utils/languages';
-import { shopLinks } from '../../utils/marketplaceLinks';
+import { ebaySoldUrl, shopLinks } from '../../utils/marketplaceLinks';
 import { openModals } from '../../utils/modalBehavior';
 import { sendJson } from '../../utils/request';
 import { marketPrice, resolveCardPrice } from '../../utils/resolveCardPrice';
@@ -209,6 +209,7 @@ function Body({ card, name, phone, frame, beside, edit, start, tab, onTab, onSte
 
   // ---------------------------------------------------------------- what else there is
 
+  const soldUrl = ebaySoldUrl(shown);
   const visit = (url) => window.open(url, '_blank', 'noopener');
   const more = [
     { items: [
@@ -243,6 +244,7 @@ function Body({ card, name, phone, frame, beside, edit, start, tab, onTab, onSte
           <p>{[shown.set_name, setReference(shown)].filter(Boolean).join(' · ')}</p>
           {price > 0 && <strong><Price value={price} currency={shown.price_currency} /></strong>}
           {movedText && <p className={`card-moved ${moved > 0 ? 'home-up' : 'home-down'}`}>{moved > 0 ? <TrendingUp size={16} aria-hidden="true" /> : <TrendingDown size={16} aria-hidden="true" />} {movedText}</p>}
+          {soldUrl && <a className="btn btn-secondary card-sold" href={soldUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true" /> {t('shop.ebaySold')}</a>}
           {owned && (
             <div className="card-marks">
               <button type="button" className="finder-tool" aria-pressed={favorite} disabled={busy} onClick={() => mark(ids, { favorite: !favorite })} aria-label={t('panel.favorite')} title={t('panel.favorite')}><Star size={20} fill={favorite ? 'currentColor' : 'none'} aria-hidden="true" /></button>

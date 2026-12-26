@@ -181,6 +181,13 @@
 .card-about .card-moved.home-up { color: var(--type-grass); }
 .card-about .card-moved.home-down { color: var(--accent-red); }
 
+.card-about .card-sold {
+  align-self: flex-start;
+  margin: 0.35rem 0;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.875rem;
+}
+
 .card-marks {
   display: flex;
   gap: 0.35rem;

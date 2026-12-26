@@ -1531,6 +1531,7 @@
   "lists.buy": "TCGplayer에서 구매",
   "shop.where": "구매처",
   "shop.ebay": "eBay에서 검색",
+  "shop.ebaySold": "eBay 판매 완료 가격",
   "lists.copyText": "텍스트로 복사",
   "lists.share": "공유 링크 복사",
   "lists.linkCopied": "링크를 복사했어요. 링크가 있으면 누구나 위시리스트를 볼 수 있어요.",
