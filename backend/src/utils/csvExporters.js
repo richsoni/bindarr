@@ -86,26 +86,40 @@ const SHORT_CONDITION = { 'Near Mint': 'NM', 'Lightly Played': 'LP', 'Moderately
 
 const isGraded = (item) => !!item.grader && item.grader !== 'Raw';
 const gradeOf = (item) => [item.grader, item.grade].filter(part => part != null && part !== '').join(' ');
-const finishOf = (item) => (item.printing === 'Etched' ? 'Etched Foil' : tcgplayerPrinting(item));
+const finishOf = (item) => (item.printing === 'Etched' ? 'Foil Etched' : tcgplayerPrinting(item));
 const flagsOf = (item) => ['signed', 'altered', 'misprint', 'proxy'].filter(flag => Number(item[flag])).map(flag => flag[0].toUpperCase() + flag.slice(1));
 
-// What buyers search for, in 80 characters. What a title has no room for goes in this
-// order: the game, the set. The name is cut last, and what the copy is always stays.
+// "MTG Magic Steel Overseer Foil R Magic 2011 M11 214 NM": what buyers search for, in 80
+// characters. Too long, it loses the game's name first and then the set's (Magic's set
+// code stays). The card's name is cut last, and what the copy is always stays.
+const MTG_RARITY = { Common: 'C', Uncommon: 'U', Rare: 'R', Mythic: 'M' };
+// A printing's kinds of foil are said of a foil copy only.
+const treatmentsOf = (item) => String(item.treatment || '').split(', ')
+  .filter(word => word && (!word.endsWith(' Foil') || finishOf(item) !== 'Normal'));
+
 function ebayTitle(item) {
-  const game = item.game === 'custom' ? '' : games.get(item.game)?.short;
+  const mtg = item.game === 'mtg';
+  const treatments = treatmentsOf(item);
+  const finish = finishOf(item);
   const number = numberOf(item);
+  const about = [
+    ...treatments.map(word => `(${word})`),
+    finish !== 'Normal' && !(finish === 'Foil' && treatments.some(word => word.endsWith(' Foil'))) && finish,
+    mtg && MTG_RARITY[item.rarity],
+  ];
   const copy = [
-    number && `#${number}`,
-    finishOf(item) !== 'Normal' && finishOf(item),
+    mtg ? [setCodeOf(item).toUpperCase(), number].filter(Boolean).join(' ') : number && `#${number}`,
     item.language && item.language !== 'English' && item.language,
     ...flagsOf(item),
     isGraded(item) ? gradeOf(item) : SHORT_CONDITION[item.condition] || 'NM',
-  ].filter(Boolean).join(' ');
-  const join = (...parts) => parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  ];
+  const join = (...parts) => parts.flat().filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
   const name = nameOf(item);
-  const fits = [join(game, name, item.set_name, copy), join(name, item.set_name, copy), join(name, copy)]
+  const leads = mtg ? ['MTG Magic', 'MTG', ''] : [item.game === 'custom' ? '' : games.get(item.game)?.short, ''];
+  const fits = [item.set_name, ''].flatMap(set => leads.map(lead => join(lead, name, about, set, copy)))
     .find(title => title.length <= EBAY_TITLE_MAX);
-  return fits || join(name.slice(0, Math.max(0, EBAY_TITLE_MAX - copy.length - 1)), copy).slice(0, EBAY_TITLE_MAX);
+  const rest = join(about, copy);
+  return fits || join(name.slice(0, Math.max(0, EBAY_TITLE_MAX - rest.length - 1)), rest).slice(0, EBAY_TITLE_MAX);
 }
 
 const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -117,6 +131,7 @@ function ebayDescription(item) {
     ['Number', numberOf(item)],
     ['Rarity', item.rarity],
     ['Finish', finishOf(item)],
+    ['Treatment', treatmentsOf(item).join(', ')],
     ['Language', item.language || 'English'],
     isGraded(item) ? ['Grade', gradeOf(item)] : ['Condition', item.condition || 'Near Mint'],
     ['Cert number', isGraded(item) && item.cert_number],
@@ -309,8 +324,8 @@ const EXPORT_FORMATS = {
       'My Price': '',
     }),
   },
-  // Drafts for eBay. `ask_usd` is the copy's value in dollars (routes/importExport.js),
-  // empty where there is none. The SKU names the first copy of the line, so an order can
+  // Drafts for eBay. `ask_usd` is what the owner asks, in dollars (routes/importExport.js),
+  // empty where they named no price. The SKU names the first copy of the line, so an order can
   // be traced to it. Photos and the condition are for the seller to add: eBay wants
   // pictures of the card itself, and its card grades have no column here.
   ebay: {

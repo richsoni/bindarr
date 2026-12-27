@@ -132,7 +132,7 @@ Click **Select**, or long-press a card. A tap selects the whole stack, and − a
 - **Move to…** puts them in a binder or box, or in Unsorted.
 - **Add to deck**, **Add to list**, **Mark for trade**, **Sell**, **Export** and **Delete**.
 - **Edit** changes only the fields you fill in: tags, condition, finish, language, price paid, note, for trade and favorite. The price paid can be per card, or one total split evenly or by value. **More fields** has grading, custom value, date added, signed, altered, misprint, proxy and another printing. You see how many cards will change and which are skipped, for example because their game doesn't have that finish.
-- **Export eBay drafts**, under **More**, makes a file for eBay.com's **Seller Hub → Reports → Upload**. Each draft has a title, category, description, quantity and the card's value in US dollars as the price. Identical copies share one draft. Add photos and the condition on eBay. Your notes aren't included.
+- **Export eBay drafts**, under **More**, makes a file for eBay.com's **Seller Hub → Reports → Upload**. Each draft has a title, category, description, and quantity. The price is the card's **Custom value** in US dollars, or empty if you haven't set one. Identical copies share one draft. Add photos and the condition on eBay. Your notes aren't included.
 - **From a pack…**, once you've opened one, links the cards to it and splits its price across them.
 
 You can undo every edit from its message. Copies that changed again since then keep the newer change. A card's history is under **More**.

@@ -20,6 +20,9 @@ const COLUMNS = [
   'orientation', 'artist', 'card_text', 'attributes',
   // Magic's etched-foil price (scryfallApi); null for every other provider.
   'price_etched',
+  // Borderless, Showcase, Surge Foil... (mtgTreatment); '' for a Magic card with none, null
+  // for one not read yet and for every other game.
+  'treatment',
 ];
 // Magic's rules text (type line, oracle text, cost, stats, keywords), which
 // Scryfall-syntax filtering reads. Always last, matching rulesTextParams below.
@@ -151,7 +154,7 @@ async function cacheNormalizedCards(cards, game, opts = {}) {
         c.oracle_id || null, c.oracle_text ?? null,
         c.orientation || null, c.artist || null, c.card_text || null,
         c.attributes ? JSON.stringify(c.attributes) : null,
-        num(c.price_etched),
+        num(c.price_etched), c.treatment ?? null,
       );
       params.push(...rulesTextParams(c));
     }

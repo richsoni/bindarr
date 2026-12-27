@@ -1,3 +1,4 @@
+const { treatmentOf } = require('./utils/mtgTreatment');
 const db = require('./db');
 const { parseCardRow, recordPrice } = require('./utils/priceHelpers');
 const { runSweep, cardsToPriceSql } = require('./utils/priceSweeps');
@@ -265,7 +266,8 @@ function normalizeCard(raw, lang) {
     // Scryfall's `prices.usd` is TCGplayer's number and `prices.eur` Cardmarket's,
     // so the currency names the marketplace too (see the preference above).
     price_source: 'scryfall',
-    price_currency: currency
+    price_currency: currency,
+    treatment: treatmentOf(raw),
   };
 }
 

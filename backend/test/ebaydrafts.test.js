@@ -17,6 +17,7 @@ const express = require('express');
 const db = require('../src/db');
 const { saveRates } = require('../src/fxRates');
 const { generateExportCSV } = require('../src/utils/csvExporters');
+const { treatmentOf } = require('../src/utils/mtgTreatment');
 const { readCsv } = require('../src/utils/csvMappers');
 
 const HEADER = 'Action(SiteID=US|Country=US|Currency=USD|Version=1193|CC=UTF-8),Custom label (SKU),Category ID,Title,UPC,Price,Quantity,Item photo URL,Condition ID,Description,Format';
@@ -35,7 +36,7 @@ const card = {
 async function main() {
   let rows = read(generateExportCSV([card, { ...card, entry_id: 8, quantity: 2 }, { ...card, entry_id: 9, condition: 'Lightly Played' }], 'ebay'));
   assert.strictEqual(rows.length, 2, 'identical copies are one draft');
-  assert.strictEqual(rows[0].Title, 'Pokémon Charizard ex 151 #199 Holofoil NM');
+  assert.strictEqual(rows[0].Title, 'Pokémon Charizard ex Holofoil 151 #199 NM');
   assert.strictEqual(rows[0].Quantity, '3');
   assert.strictEqual(rows[0]['Custom label (SKU)'], 'bindarr-7');
   assert.strictEqual(rows[0]['Category ID'], '183454');
@@ -44,11 +45,26 @@ async function main() {
 
   const title = (fields) => read(generateExportCSV([{ ...card, ...fields }], 'ebay'))[0].Title;
   assert.strictEqual(title({ grader: 'PSA', grade: 10, printing: 'Normal' }), 'Pokémon Charizard ex 151 #199 PSA 10');
-  assert.strictEqual(title({ game: 'mtg', printing: 'Etched', language: 'Japanese', signed: 1 }), 'Magic Charizard ex 151 #199 Etched Foil Japanese Signed NM');
+  const marvin = { game: 'mtg', name: 'Marvin, Murderous Mimic', set_name: 'Duskmourn: House of Horror', set_code: 'dsk', collector_number: '253', printing: 'Normal' };
+  assert.strictEqual(title(marvin), 'MTG Magic Marvin, Murderous Mimic R Duskmourn: House of Horror DSK 253 NM');
+  assert.strictEqual(title({ ...marvin, collector_number: '367', printing: 'Holofoil', treatment: 'Showcase' }),
+    'Marvin, Murderous Mimic (Showcase) Foil R Duskmourn: House of Horror DSK 367 NM', 'the game goes first');
+  assert.strictEqual(title({ ...marvin, collector_number: '367', printing: 'Holofoil', treatment: 'Borderless Showcase' }),
+    'MTG Magic Marvin, Murderous Mimic (Borderless Showcase) Foil R DSK 367 NM', 'then the set');
+  const opt = { game: 'mtg', name: 'Opt', set_name: 'Set', set_code: 'abc', collector_number: '1', rarity: 'Common' };
+  assert.strictEqual(title({ ...opt, treatment: 'Showcase, Surge Foil' }), 'MTG Magic Opt (Showcase) (Surge Foil) C Set ABC 1 NM');
+  assert.strictEqual(title({ ...opt, printing: 'Normal', treatment: 'Borderless, Galaxy Foil' }), 'MTG Magic Opt (Borderless) C Set ABC 1 NM');
+  assert.strictEqual(title({ ...opt, printing: 'Etched', language: 'Japanese', signed: 1 }), 'MTG Magic Opt Foil Etched C Set ABC 1 Japanese Signed NM');
   for (const fields of [{ set_name: 'S'.repeat(70) }, { name: 'N'.repeat(120) }, { name: 'N'.repeat(60), set_name: 'S'.repeat(40) }]) {
     assert.ok(title(fields).length <= 80);
-    assert.match(title(fields), /#199 Holofoil NM$/, 'what the copy is stays');
+    assert.match(title(fields), /Holofoil.*#199 NM$/, 'what the copy is stays');
   }
+
+  assert.strictEqual(treatmentOf({ border_color: 'black', frame: '2015' }), '');
+  assert.strictEqual(treatmentOf({ border_color: 'borderless', frame: '2015', frame_effects: ['legendary', 'inverted'], promo_types: ['doubleexposure', 'boosterfun'] }), 'Borderless Showcase');
+  assert.strictEqual(treatmentOf({ border_color: 'black', frame: '2015', full_art: true, frame_effects: ['showcase'], promo_types: ['surgefoil', 'universesbeyond'] }), 'Showcase, Surge Foil');
+  assert.strictEqual(treatmentOf({ border_color: 'black', frame: '1997', released_at: '2025-01-24' }), 'Retro Frame');
+  assert.strictEqual(treatmentOf({ border_color: 'black', frame: '1997', released_at: '2001-10-01' }), '');
   console.log('PASS: titles, merging and private notes');
 
   await db.initDb();
@@ -56,9 +72,10 @@ async function main() {
   const user = (await db.run(`INSERT INTO users (username, password_hash, role, share_token) VALUES ('a', 'x', 'member', 'tok')`)).lastID;
   const other = (await db.run(`INSERT INTO users (username, password_hash, role, share_token) VALUES ('b', 'x', 'member', 'tok2')`)).lastID;
   const ids = [];
-  for (const [id, owner, price, currency] of [['usd', user, 3, 'USD'], ['eur', user, 10, 'EUR'], ['chf', user, 10, 'CHF'], ['none', user, 0, 'USD'], ['theirs', other, 3, 'USD']]) {
+  for (const [id, owner, price, currency] of [['usd', user, 3, 'USD'], ['eur', user, 10, 'EUR'], ['chf', user, 10, 'CHF'], ['market', user, 3, 'USD'], ['fetched', user, 3, 'USD'], ['theirs', other, 3, 'USD']]) {
     await db.run(`INSERT INTO card_cache (id, name, game, set_name, number, price_trend, price_currency) VALUES (?, ?, 'pokemon', 'Set', '1', ?, ?)`, [id, id, price, currency]);
-    ids.push((await db.run(`INSERT INTO collection (user_id, card_id, game, quantity, condition, printing, language) VALUES (?, ?, 'pokemon', 1, 'Near Mint', 'Normal', 'English')`, [owner, id])).lastID);
+    ids.push((await db.run(`INSERT INTO collection (user_id, card_id, game, quantity, condition, printing, language, market_value, market_value_source) VALUES (?, ?, 'pokemon', 1, 'Near Mint', 'Normal', 'English', ?, ?)`,
+      [owner, id, id === 'market' ? null : price, id === 'market' ? null : id === 'fetched' ? 'tcgcsv' : 'manual'])).lastID);
   }
   const app = express();
   app.use(express.json());
@@ -74,8 +91,8 @@ async function main() {
   assert.strictEqual(res.status, 200, text);
   rows = read(text);
   assert.deepStrictEqual(rows.map(r => [r['Custom label (SKU)'], r.Price]),
-    [[`bindarr-${ids[0]}`, '3.00'], [`bindarr-${ids[1]}`, '12.00'], [`bindarr-${ids[2]}`, ''], [`bindarr-${ids[3]}`, '']],
-    'dollars, nothing without a rate or a price, and only the caller\'s own copies');
+    [[`bindarr-${ids[0]}`, '3.00'], [`bindarr-${ids[1]}`, '12.00'], [`bindarr-${ids[2]}`, ''], [`bindarr-${ids[3]}`, ''], [`bindarr-${ids[4]}`, '']],
+    'the price the owner typed, in dollars; nothing without one or a rate, and only the caller\'s own copies');
   console.log('PASS: ebaydrafts.test.js');
 }
 

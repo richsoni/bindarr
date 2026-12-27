@@ -1171,6 +1171,11 @@ async function addCollectionManagement(addColumns) {
   });
   // Magic's etched foils, priced by Scryfall apart from the traditional foil.
   await addColumns('card_cache', { price_etched: 'REAL' });
+  // How a Magic printing looks (utils/mtgTreatment). The price sweep reads whole cards, so
+  // making it due fills in the ones owned.
+  if ((await addColumns('card_cache', { treatment: 'TEXT' })).length) {
+    await run(`UPDATE app_settings SET mtg_prices_swept_at = NULL`);
+  }
   // How the owner values copies: by condition (Near Mint less a share per grade,
   // shared/copyAttributes.mjs) and, when a copy is added without a price paid, at
   // that day's value. Both on unless the owner turns them off.
