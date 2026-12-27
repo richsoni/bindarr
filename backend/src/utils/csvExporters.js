@@ -143,7 +143,8 @@ function ebayDescription(item) {
 // format with a `quantity` column writes identical copies as one line (merge,
 // below), summing that column and the `trade` one, and keeping the earliest or
 // latest of its date columns and the first copy's `first` ones. `before` is lines that
-// go above the header row. `games` limits an app that holds one game to it.
+// go above the header row. `asTemplate` writes the file the way eBay's template is written:
+// Windows line ends, and quotes only where a cell needs them. `games` limits an app that holds one game to it.
 const EXPORT_FORMATS = {
   // Bindarr's own, one row per copy. The columns after "Added At" came in 1.11,
   // after every older one, so a reader of the older file still finds its columns.
@@ -330,6 +331,7 @@ const EXPORT_FORMATS = {
   // pictures of the card itself, and its card grades have no column here.
   ebay: {
     before: EBAY_INFO,
+    asTemplate: true,
     quantity: 'Quantity',
     first: ['Custom label (SKU)'],
     row: (item) => ({
@@ -399,12 +401,13 @@ function generateExportCSV(collectionItems, formatType = 'internal') {
   for (const row of mappedRows) {
     const values = headers.map(header => {
       const val = row[header] !== undefined && row[header] !== null ? row[header] : '';
-      return `"${String(neutralizeCell(val)).replace(/"/g, '""')}"`;
+      const text = String(neutralizeCell(val));
+      return format.asTemplate && !/[",\r\n]/.test(text) ? text : `"${text.replace(/"/g, '""')}"`;
     });
     csvRows.push(values.join(','));
   }
 
-  return csvRows.join('\n');
+  return format.asTemplate ? `${csvRows.join('\r\n')}\r\n` : csvRows.join('\n');
 }
 
 module.exports = {

@@ -22,11 +22,12 @@ const { readCsv } = require('../src/utils/csvMappers');
 
 const HEADER = 'Action(SiteID=US|Country=US|Currency=USD|Version=1193|CC=UTF-8),Custom label (SKU),Category ID,Title,UPC,Price,Quantity,Item photo URL,Condition ID,Description,Format';
 const read = (csv) => {
-  const lines = csv.split('\n');
+  assert.ok(csv.endsWith('\r\n') && !/[^\r]\n/.test(csv), 'Windows line ends, as in the template');
+  const lines = csv.split('\r\n');
   assert.strictEqual(lines[0], '#INFO,Version=0.0.2,Template= eBay-draft-listings-template_US,,,,,,,,');
   assert.ok(lines.slice(0, 4).every(line => /^"?#INFO/.test(line)));
   assert.strictEqual(lines[4], HEADER);
-  return readCsv(lines.slice(4).join('\n')).rows.map(r => r.cells);
+  return readCsv(lines.slice(4).join('\r\n')).rows.map(r => r.cells);
 };
 const card = {
   entry_id: 7, card_id: 'x', game: 'pokemon', name: 'Charizard ex', set_name: '151', collector_number: '199', rarity: 'Rare',
@@ -35,6 +36,7 @@ const card = {
 
 async function main() {
   let rows = read(generateExportCSV([card, { ...card, entry_id: 8, quantity: 2 }, { ...card, entry_id: 9, condition: 'Lightly Played' }], 'ebay'));
+  assert.match(generateExportCSV([card], 'ebay'), /\r\nDraft,bindarr-7,183454,Charizard ex/, 'no quotes where none are needed');
   assert.strictEqual(rows.length, 2, 'identical copies are one draft');
   assert.strictEqual(rows[0].Title, 'Charizard ex Holofoil 151 #199 NM Pokémon');
   assert.strictEqual(rows[0].Quantity, '3');
