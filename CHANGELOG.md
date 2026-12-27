@@ -8,7 +8,7 @@ release also carries fuller notes on its
 
 ### Added
 - **A timer for Auto-add** in the scanner, off until you set it under **Camera**. Once a card lies still, it counts down up to 5 seconds, set in quarter-second steps, with a rising tone, then clicks and scans the card. Take the card away to cancel.
-- **Export eBay drafts**: select cards and make a file for eBay's bulk upload, with titles and descriptions filled in, and your custom values as the prices.
+- **Export eBay drafts**: select cards and make a file for eBay's bulk upload, with titles, prices and descriptions filled in.
 - **An open set has the filters of the Cards page**: words, rarity, type, cost, price and the search syntax. **Gray out missing** can be turned off to see every card in color.
 
 ### Changed

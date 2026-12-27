@@ -325,8 +325,8 @@ const EXPORT_FORMATS = {
       'My Price': '',
     }),
   },
-  // Drafts for eBay. `ask_usd` is what the owner asks, in dollars (routes/importExport.js),
-  // empty where they named no price. The SKU names the first copy of the line, so an order can
+  // Drafts for eBay. `ask_usd` is the copy's value in dollars (routes/importExport.js),
+  // empty where there is none. The SKU names the first copy of the line, so an order can
   // be traced to it. Photos and the condition are for the seller to add: eBay wants
   // pictures of the card itself, and its card grades have no column here.
   ebay: {

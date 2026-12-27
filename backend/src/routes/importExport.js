@@ -4,7 +4,7 @@ const db = require('../db');
 const { parseManaboxText, PRESETS } = require('../utils/csvMappers');
 const scryfallApi = require('../scryfallApi');
 const { generateExportCSV, EXPORT_FORMATS } = require('../utils/csvExporters');
-const { resolveCardPrice } = require('../utils/priceHelpers');
+const { resolveCardPrice, copyValue, valuationOf } = require('../utils/priceHelpers');
 const { convert } = require('../utils/fx');
 const fxRates = require('../fxRates');
 const { isBinderType } = require('../utils/compartmentSort');
@@ -115,14 +115,15 @@ async function sendExport(req, res, entryIds = null) {
   // Edition and every slab. price_trend is destructured OUT along with the
   // per-printing columns: the CSV strategies read `item.price_trend ||
   // item.market_price`, so leaving it in would win over the resolved number.
-  // An eBay draft asks the value its owner typed for the copy, in dollars, and otherwise
-  // nothing: a market price is not what they decided to sell it for.
+  // An eBay draft asks the copy's value, as the selection bar counts it (a custom value
+  // first), in dollars. With no exchange rate it asks nothing.
   const forEbay = !asJson && targetFormat === 'ebay';
   const fx = forEbay ? await fxRates.latestRates() : null;
+  const valuation = valuationOf(req.user);
   const ebayFields = (row) => ({
     entry_id: row.entry_id,
     treatment: row.treatment,
-    ask_usd: row.market_value > 0 && row.market_value_source === 'manual' ? convert(row.market_value, row.price_currency, 'USD', fx) : null,
+    ask_usd: convert(copyValue(row, valuation), row.price_currency, 'USD', fx),
   });
   const rows = raw.map(({ price_trend, price_normal, price_holofoil, price_reverse_holofoil, price_1st_edition, price_etched, price_currency, treatment, entry_id, ...keep }, index) => ({
     ...keep,

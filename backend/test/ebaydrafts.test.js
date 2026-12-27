@@ -74,10 +74,10 @@ async function main() {
   const user = (await db.run(`INSERT INTO users (username, password_hash, role, share_token) VALUES ('a', 'x', 'member', 'tok')`)).lastID;
   const other = (await db.run(`INSERT INTO users (username, password_hash, role, share_token) VALUES ('b', 'x', 'member', 'tok2')`)).lastID;
   const ids = [];
-  for (const [id, owner, price, currency] of [['usd', user, 3, 'USD'], ['eur', user, 10, 'EUR'], ['chf', user, 10, 'CHF'], ['market', user, 3, 'USD'], ['fetched', user, 3, 'USD'], ['theirs', other, 3, 'USD']]) {
+  for (const [id, owner, price, currency] of [['usd', user, 3, 'USD'], ['eur', user, 10, 'EUR'], ['chf', user, 10, 'CHF'], ['market', user, 3, 'USD'], ['custom', user, 3, 'USD'], ['theirs', other, 3, 'USD']]) {
     await db.run(`INSERT INTO card_cache (id, name, game, set_name, number, price_trend, price_currency) VALUES (?, ?, 'pokemon', 'Set', '1', ?, ?)`, [id, id, price, currency]);
     ids.push((await db.run(`INSERT INTO collection (user_id, card_id, game, quantity, condition, printing, language, market_value, market_value_source) VALUES (?, ?, 'pokemon', 1, 'Near Mint', 'Normal', 'English', ?, ?)`,
-      [owner, id, id === 'market' ? null : price, id === 'market' ? null : id === 'fetched' ? 'tcgcsv' : 'manual'])).lastID);
+      [owner, id, id === 'custom' ? 7.5 : null, id === 'custom' ? 'manual' : null])).lastID);
   }
   const app = express();
   app.use(express.json());
@@ -93,8 +93,8 @@ async function main() {
   assert.strictEqual(res.status, 200, text);
   rows = read(text);
   assert.deepStrictEqual(rows.map(r => [r['Custom label (SKU)'], r.Price]),
-    [[`bindarr-${ids[0]}`, '3.00'], [`bindarr-${ids[1]}`, '12.00'], [`bindarr-${ids[2]}`, ''], [`bindarr-${ids[3]}`, ''], [`bindarr-${ids[4]}`, '']],
-    'the price the owner typed, in dollars; nothing without one or a rate, and only the caller\'s own copies');
+    [[`bindarr-${ids[0]}`, '3.00'], [`bindarr-${ids[1]}`, '12.00'], [`bindarr-${ids[2]}`, ''], [`bindarr-${ids[3]}`, '3.00'], [`bindarr-${ids[4]}`, '7.50']],
+    'a custom value, or the market price, in dollars; nothing without a rate, and only the caller\'s own copies');
   console.log('PASS: ebaydrafts.test.js');
 }
 
