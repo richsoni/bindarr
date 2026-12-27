@@ -83,6 +83,7 @@ async function sendExport(req, res, entryIds = null) {
       cc.price_etched,
       cc.price_currency,
       cc.treatment,
+      cc.type_line,
       l.name as location_name,
       l.type as location_type,
       cp.idx as compartment_idx,
@@ -123,9 +124,10 @@ async function sendExport(req, res, entryIds = null) {
   const ebayFields = (row) => ({
     entry_id: row.entry_id,
     treatment: row.treatment,
+    type_line: row.type_line,
     ask_usd: convert(copyValue(row, valuation), row.price_currency, 'USD', fx),
   });
-  const rows = raw.map(({ price_trend, price_normal, price_holofoil, price_reverse_holofoil, price_1st_edition, price_etched, price_currency, treatment, entry_id, ...keep }, index) => ({
+  const rows = raw.map(({ price_trend, price_normal, price_holofoil, price_reverse_holofoil, price_1st_edition, price_etched, price_currency, treatment, type_line, entry_id, ...keep }, index) => ({
     ...keep,
     ...(forEbay ? ebayFields(raw[index]) : {}),
     market_price: resolveCardPrice({ price_trend, price_normal, price_holofoil, price_reverse_holofoil, price_1st_edition, price_etched, ...keep, market_value: null }),

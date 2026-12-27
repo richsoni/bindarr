@@ -122,6 +122,27 @@ function ebayTitle(item) {
   return fits || join(name.slice(0, Math.max(0, EBAY_TITLE_MAX - rest.length - 1)), rest).slice(0, EBAY_TITLE_MAX);
 }
 
+// eBay's item specifics, which buyers filter by: a `C:` column each, beside the template's own.
+const EBAY_GAMES = { pokemon: 'Pokémon TCG' };
+const CARD_TYPES = ['Creature', 'Land', 'Planeswalker', 'Battle', 'Instant', 'Sorcery', 'Enchantment', 'Artifact'];
+function ebaySpecifics(item) {
+  const mtg = item.game === 'mtg';
+  const front = String(item.type_line || '').split(' // ')[0].split('—')[0];
+  const finish = finishOf(item);
+  return {
+    'C:Game': item.game === 'custom' ? '' : EBAY_GAMES[item.game] || games.get(item.game)?.label || '',
+    'C:Set': item.set_name || '',
+    'C:Card Name': nameOf(item),
+    'C:Card Type': (mtg ? CARD_TYPES.find(type => front.includes(type)) : item.game === 'pokemon' && item.supertype) || '',
+    'C:Rarity': (item.rarity === 'Mythic' ? 'Mythic Rare' : item.rarity) || '',
+    'C:Finish': finish === 'Normal' ? 'Regular' : finish,
+    'C:Card Number': numberOf(item),
+    'C:Language': item.language || 'English',
+    'C:Features': treatmentsOf(item).join(', '),
+    'C:Manufacturer': mtg ? 'Wizards of the Coast' : '',
+  };
+}
+
 const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // The copy's own notes are left out: they are the owner's, and a listing is public.
 function ebayDescription(item) {
@@ -346,6 +367,7 @@ const EXPORT_FORMATS = {
       'Condition ID': '',
       'Description': ebayDescription(item),
       'Format': 'FixedPrice',
+      ...ebaySpecifics(item),
     }),
   },
 };

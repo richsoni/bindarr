@@ -20,7 +20,7 @@ const { generateExportCSV } = require('../src/utils/csvExporters');
 const { treatmentOf } = require('../src/utils/mtgTreatment');
 const { readCsv } = require('../src/utils/csvMappers');
 
-const HEADER = 'Action(SiteID=US|Country=US|Currency=USD|Version=1193|CC=UTF-8),Custom label (SKU),Category ID,Title,UPC,Price,Quantity,Item photo URL,Condition ID,Description,Format';
+const HEADER = 'Action(SiteID=US|Country=US|Currency=USD|Version=1193|CC=UTF-8),Custom label (SKU),Category ID,Title,UPC,Price,Quantity,Item photo URL,Condition ID,Description,Format,C:Game,C:Set,C:Card Name,C:Card Type,C:Rarity,C:Finish,C:Card Number,C:Language,C:Features,C:Manufacturer';
 const read = (csv) => {
   assert.ok(csv.endsWith('\r\n') && !/[^\r]\n/.test(csv), 'Windows line ends, as in the template');
   const lines = csv.split('\r\n');
@@ -53,6 +53,9 @@ async function main() {
     'Marvin, Murderous Mimic (Showcase) Foil R Duskmourn: House of Horror DSK 367 NM', 'the game goes first');
   assert.strictEqual(title({ ...marvin, collector_number: '367', printing: 'Holofoil', treatment: 'Borderless Showcase' }),
     'Marvin, Murderous Mimic (Borderless Showcase) Foil R DSK 367 NM MTG Magic', 'then the set');
+  const specifics = read(generateExportCSV([{ ...card, ...marvin, printing: 'Holofoil', rarity: 'Mythic', treatment: 'Borderless', type_line: 'Legendary Artifact Creature — Toy' }], 'ebay'))[0];
+  assert.deepStrictEqual(Object.entries(specifics).filter(([column]) => column.startsWith('C:')).map(([, value]) => value),
+    ['Magic: The Gathering', 'Duskmourn: House of Horror', 'Marvin, Murderous Mimic', 'Creature', 'Mythic Rare', 'Foil', '253', 'English', 'Borderless', 'Wizards of the Coast']);
   const opt = { game: 'mtg', name: 'Opt', set_name: 'Set', set_code: 'abc', collector_number: '1', rarity: 'Common' };
   assert.strictEqual(title({ ...opt, treatment: 'Showcase, Surge Foil' }), 'Opt (Showcase) (Surge Foil) C Set ABC 1 NM MTG Magic');
   assert.strictEqual(title({ ...opt, printing: 'Normal', treatment: 'Borderless, Galaxy Foil' }), 'Opt (Borderless) C Set ABC 1 NM MTG Magic');
