@@ -123,23 +123,35 @@ function ebayTitle(item) {
 }
 
 // eBay's item specifics, which buyers filter by: a `C:` column each, beside the template's own.
+// Several values of one are parted by |.
 const EBAY_GAMES = { pokemon: 'Pokémon TCG' };
 const CARD_TYPES = ['Creature', 'Land', 'Planeswalker', 'Battle', 'Instant', 'Sorcery', 'Enchantment', 'Artifact'];
 function ebaySpecifics(item) {
   const mtg = item.game === 'mtg';
-  const front = String(item.type_line || '').split(' // ')[0].split('—')[0];
+  // A card with two faces is described by its front.
+  const front = (text) => String(text ?? '').split('//')[0].trim();
+  const [kind, subtypes = ''] = front(item.type_line).split('—');
+  const type = CARD_TYPES.find(name => kind.includes(name));
+  let colors = [];
+  try { colors = JSON.parse(item.types || '[]'); } catch { /* not a list */ }
+  const creature = mtg && type === 'Creature';
   const finish = finishOf(item);
   return {
     'C:Game': item.game === 'custom' ? '' : EBAY_GAMES[item.game] || games.get(item.game)?.label || '',
     'C:Set': item.set_name || '',
     'C:Card Name': nameOf(item),
-    'C:Card Type': (mtg ? CARD_TYPES.find(type => front.includes(type)) : item.game === 'pokemon' && item.supertype) || '',
+    'C:Card Type': (mtg ? type : item.game === 'pokemon' && item.supertype) || '',
     'C:Rarity': (item.rarity === 'Mythic' ? 'Mythic Rare' : item.rarity) || '',
     'C:Finish': finish === 'Normal' ? 'Regular' : finish,
     'C:Card Number': numberOf(item),
     'C:Language': item.language || 'English',
-    'C:Features': treatmentsOf(item).join(', '),
+    'C:Features': treatmentsOf(item).join('|'),
     'C:Manufacturer': mtg ? 'Wizards of the Coast' : '',
+    'C:Attribute/MTG:Color': !mtg || type === 'Land' ? '' : colors.join('|') || 'Colorless',
+    'C:Creature/Monster Type': creature ? subtypes.trim().split(/\s+/).filter(Boolean).join('|') : '',
+    'C:Cost': mtg ? front(item.mana_cost).replace(/[{}]/g, '') : '',
+    'C:Attack/Power': creature ? front(item.power) : '',
+    'C:Defense/Toughness': creature ? front(item.toughness) : '',
   };
 }
 
@@ -348,8 +360,8 @@ const EXPORT_FORMATS = {
   },
   // Drafts for eBay. `ask_usd` is the copy's value in dollars (routes/importExport.js),
   // empty where there is none. The SKU names the first copy of the line, so an order can
-  // be traced to it. Photos and the condition are for the seller to add: eBay wants
-  // pictures of the card itself, and its card grades have no column here.
+  // be traced to it. Photos and the grade (Near Mint...) are for the seller to add: eBay
+  // wants pictures of the card itself, and its card grades have no column here.
   ebay: {
     before: EBAY_INFO,
     asTemplate: true,
@@ -364,7 +376,7 @@ const EXPORT_FORMATS = {
       'Price': item.ask_usd > 0 ? money(item.ask_usd) : '',
       'Quantity': copiesOf(item),
       'Item photo URL': '',
-      'Condition ID': '',
+      'Condition ID': isGraded(item) ? '2750' : '4000', // eBay's Graded and Ungraded
       'Description': ebayDescription(item),
       'Format': 'FixedPrice',
       ...ebaySpecifics(item),
