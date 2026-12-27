@@ -89,8 +89,8 @@ const gradeOf = (item) => [item.grader, item.grade].filter(part => part != null 
 const finishOf = (item) => (item.printing === 'Etched' ? 'Foil Etched' : tcgplayerPrinting(item));
 const flagsOf = (item) => ['signed', 'altered', 'misprint', 'proxy'].filter(flag => Number(item[flag])).map(flag => flag[0].toUpperCase() + flag.slice(1));
 
-// "MTG Magic Steel Overseer Foil R Magic 2011 M11 214 NM": what buyers search for, in 80
-// characters. Too long, it loses the game's name first and then the set's (Magic's set
+// "Steel Overseer Foil R Magic 2011 M11 214 NM MTG Magic": what buyers search for, in 80
+// characters, the card first so that listings sort by it. Too long, it loses the game's name first and then the set's (Magic's set
 // code stays). The card's name is cut last, and what the copy is always stays.
 const MTG_RARITY = { Common: 'C', Uncommon: 'U', Rare: 'R', Mythic: 'M' };
 // A printing's kinds of foil are said of a foil copy only.
@@ -115,8 +115,8 @@ function ebayTitle(item) {
   ];
   const join = (...parts) => parts.flat().filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
   const name = nameOf(item);
-  const leads = mtg ? ['MTG Magic', 'MTG', ''] : [item.game === 'custom' ? '' : games.get(item.game)?.short, ''];
-  const fits = [item.set_name, ''].flatMap(set => leads.map(lead => join(lead, name, about, set, copy)))
+  const ends = mtg ? ['MTG Magic', 'MTG', ''] : [item.game === 'custom' ? '' : games.get(item.game)?.short, ''];
+  const fits = [item.set_name, ''].flatMap(set => ends.map(end => join(name, about, set, copy, end)))
     .find(title => title.length <= EBAY_TITLE_MAX);
   const rest = join(about, copy);
   return fits || join(name.slice(0, Math.max(0, EBAY_TITLE_MAX - rest.length - 1)), rest).slice(0, EBAY_TITLE_MAX);

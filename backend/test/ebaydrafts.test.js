@@ -36,7 +36,7 @@ const card = {
 async function main() {
   let rows = read(generateExportCSV([card, { ...card, entry_id: 8, quantity: 2 }, { ...card, entry_id: 9, condition: 'Lightly Played' }], 'ebay'));
   assert.strictEqual(rows.length, 2, 'identical copies are one draft');
-  assert.strictEqual(rows[0].Title, 'Pokémon Charizard ex Holofoil 151 #199 NM');
+  assert.strictEqual(rows[0].Title, 'Charizard ex Holofoil 151 #199 NM Pokémon');
   assert.strictEqual(rows[0].Quantity, '3');
   assert.strictEqual(rows[0]['Custom label (SKU)'], 'bindarr-7');
   assert.strictEqual(rows[0]['Category ID'], '183454');
@@ -44,20 +44,20 @@ async function main() {
   assert.ok(!JSON.stringify(rows).includes('Bob'), 'notes stay private');
 
   const title = (fields) => read(generateExportCSV([{ ...card, ...fields }], 'ebay'))[0].Title;
-  assert.strictEqual(title({ grader: 'PSA', grade: 10, printing: 'Normal' }), 'Pokémon Charizard ex 151 #199 PSA 10');
+  assert.strictEqual(title({ grader: 'PSA', grade: 10, printing: 'Normal' }), 'Charizard ex 151 #199 PSA 10 Pokémon');
   const marvin = { game: 'mtg', name: 'Marvin, Murderous Mimic', set_name: 'Duskmourn: House of Horror', set_code: 'dsk', collector_number: '253', printing: 'Normal' };
-  assert.strictEqual(title(marvin), 'MTG Magic Marvin, Murderous Mimic R Duskmourn: House of Horror DSK 253 NM');
+  assert.strictEqual(title(marvin), 'Marvin, Murderous Mimic R Duskmourn: House of Horror DSK 253 NM MTG Magic');
   assert.strictEqual(title({ ...marvin, collector_number: '367', printing: 'Holofoil', treatment: 'Showcase' }),
     'Marvin, Murderous Mimic (Showcase) Foil R Duskmourn: House of Horror DSK 367 NM', 'the game goes first');
   assert.strictEqual(title({ ...marvin, collector_number: '367', printing: 'Holofoil', treatment: 'Borderless Showcase' }),
-    'MTG Magic Marvin, Murderous Mimic (Borderless Showcase) Foil R DSK 367 NM', 'then the set');
+    'Marvin, Murderous Mimic (Borderless Showcase) Foil R DSK 367 NM MTG Magic', 'then the set');
   const opt = { game: 'mtg', name: 'Opt', set_name: 'Set', set_code: 'abc', collector_number: '1', rarity: 'Common' };
-  assert.strictEqual(title({ ...opt, treatment: 'Showcase, Surge Foil' }), 'MTG Magic Opt (Showcase) (Surge Foil) C Set ABC 1 NM');
-  assert.strictEqual(title({ ...opt, printing: 'Normal', treatment: 'Borderless, Galaxy Foil' }), 'MTG Magic Opt (Borderless) C Set ABC 1 NM');
-  assert.strictEqual(title({ ...opt, printing: 'Etched', language: 'Japanese', signed: 1 }), 'MTG Magic Opt Foil Etched C Set ABC 1 Japanese Signed NM');
+  assert.strictEqual(title({ ...opt, treatment: 'Showcase, Surge Foil' }), 'Opt (Showcase) (Surge Foil) C Set ABC 1 NM MTG Magic');
+  assert.strictEqual(title({ ...opt, printing: 'Normal', treatment: 'Borderless, Galaxy Foil' }), 'Opt (Borderless) C Set ABC 1 NM MTG Magic');
+  assert.strictEqual(title({ ...opt, printing: 'Etched', language: 'Japanese', signed: 1 }), 'Opt Foil Etched C Set ABC 1 Japanese Signed NM MTG Magic');
   for (const fields of [{ set_name: 'S'.repeat(70) }, { name: 'N'.repeat(120) }, { name: 'N'.repeat(60), set_name: 'S'.repeat(40) }]) {
     assert.ok(title(fields).length <= 80);
-    assert.match(title(fields), /Holofoil.*#199 NM$/, 'what the copy is stays');
+    assert.match(title(fields), /Holofoil.*#199 NM( Pokémon)?$/, 'what the copy is stays');
   }
 
   assert.strictEqual(treatmentOf({ border_color: 'black', frame: '2015' }), '');
