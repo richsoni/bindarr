@@ -1573,6 +1573,7 @@
   "cards.nothingFound": "什么都没找到。少输几个词，或直接输卡牌编号。",
   "cards.export": "导出",
   "cards.exportHint": "把所选卡牌下载为 CSV",
+  "cards.exportEbay": "导出 eBay 草稿",
   "nav.lists": "清单",
   "navTabs.title": "标签页",
   "navTabs.hint": "关掉的标签页会移到账号菜单。首页和卡牌一直保留。",

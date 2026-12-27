@@ -1573,6 +1573,7 @@
   "cards.nothingFound": "見つかりません。言葉を減らすか、カード番号で検索してください。",
   "cards.export": "書き出し",
   "cards.exportHint": "選択したカードを CSV でダウンロード",
+  "cards.exportEbay": "eBayの下書きを書き出し",
   "nav.lists": "リスト",
   "navTabs.title": "タブ",
   "navTabs.hint": "オフにしたタブはアカウントメニューに移ります。ホームとカードは常に表示されます。",

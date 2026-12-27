@@ -1699,6 +1699,7 @@
   "cards.nothingFound": "Nichts gefunden. Versuch es mit weniger Wörtern oder der Kartennummer.",
   "cards.export": "Exportieren",
   "cards.exportHint": "Die ausgewählten Karten als CSV herunterladen",
+  "cards.exportEbay": "eBay-Entwürfe exportieren",
   "nav.lists": "Listen",
   "navTabs.title": "Tabs",
   "navTabs.hint": "Ausgeschaltete Tabs wandern ins Kontomenü. Start und Karten bleiben immer.",

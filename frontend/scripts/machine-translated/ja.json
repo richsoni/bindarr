@@ -2947,5 +2947,6 @@
   "scan.timerSound": "00bade44:2aff9ce5",
   "sets.grayMissing": "0bcec561:e584125f",
   "sets.noDetails.other": "c955d680:b2f448be",
-  "shop.ebaySold": "9b1906ba:b52f4f89"
+  "shop.ebaySold": "9b1906ba:b52f4f89",
+  "cards.exportEbay": "43782c1e:9e182ce9"
 }

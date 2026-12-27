@@ -1825,6 +1825,7 @@
   "cards.nothingFound": "Nessun risultato. Prova con meno parole o con il numero della carta.",
   "cards.export": "Esporta",
   "cards.exportHint": "Scarica le carte selezionate in CSV",
+  "cards.exportEbay": "Esporta bozze eBay",
   "nav.lists": "Liste",
   "navTabs.title": "Schede",
   "navTabs.hint": "Le schede che disattivi finiscono nel menu account. Home e Carte restano sempre.",

@@ -1573,6 +1573,7 @@
   "cards.nothingFound": "결과가 없어요. 검색어를 줄이거나 카드 번호로 찾아보세요.",
   "cards.export": "내보내기",
   "cards.exportHint": "선택한 카드를 CSV로 다운로드",
+  "cards.exportEbay": "eBay 임시 저장 목록 내보내기",
   "nav.lists": "목록",
   "navTabs.title": "탭",
   "navTabs.hint": "끈 탭은 계정 메뉴로 옮겨져요. 홈과 카드는 항상 남아요.",

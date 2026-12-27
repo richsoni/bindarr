@@ -1825,6 +1825,7 @@
   "cards.nothingFound": "Aucun résultat. Essaie moins de mots ou le numéro de la carte.",
   "cards.export": "Exporter",
   "cards.exportHint": "Télécharger les cartes sélectionnées en CSV",
+  "cards.exportEbay": "Exporter en brouillons eBay",
   "nav.lists": "Listes",
   "navTabs.title": "Onglets",
   "navTabs.hint": "Les onglets désactivés passent dans le menu du compte. Accueil et Cartes restent toujours.",

@@ -5,7 +5,8 @@
 // Each other app's header row is the one its own export writes (see the presets in
 // csvMappers.js for where each was checked), so a file goes into the app the way
 // its own would, and back into Bindarr through the same preset.
-const { bareSetId } = require('./games');
+const games = require('./games');
+const { bareSetId } = games;
 const languages = require('./languages');
 
 const yes = (value) => (Number(value) ? 'Yes' : '');
@@ -71,10 +72,63 @@ function dragonShieldPrinting(item) {
   }
 }
 
+// eBay's bulk upload of drafts (Seller Hub > Reports), as its template of December 2026
+// has it: these lines, then the header row. A draft needs an action and a category only.
+const EBAY_INFO = [
+  '#INFO,Version=0.0.2,Template= eBay-draft-listings-template_US,,,,,,,,',
+  '#INFO Action and Category ID are required fields. 1) Set Action to Draft 2) Please find the category ID for your listings here: https://pages.ebay.com/sellerinformation/news/categorychanges.html,,,,,,,,,,',
+  `"#INFO After you've successfully uploaded your draft from the Seller Hub Reports tab, complete your drafts to active listings here: https://www.ebay.com/sh/lst/drafts",,,,,,,,,,`,
+  '#INFO,,,,,,,,,,',
+];
+const EBAY_CATEGORY = '183454'; // CCG Individual Cards
+const EBAY_TITLE_MAX = 80;
+const SHORT_CONDITION = { 'Near Mint': 'NM', 'Lightly Played': 'LP', 'Moderately Played': 'MP', 'Heavily Played': 'HP', 'Damaged': 'Damaged' };
+
+const isGraded = (item) => !!item.grader && item.grader !== 'Raw';
+const gradeOf = (item) => [item.grader, item.grade].filter(part => part != null && part !== '').join(' ');
+const finishOf = (item) => (item.printing === 'Etched' ? 'Etched Foil' : tcgplayerPrinting(item));
+const flagsOf = (item) => ['signed', 'altered', 'misprint', 'proxy'].filter(flag => Number(item[flag])).map(flag => flag[0].toUpperCase() + flag.slice(1));
+
+// What buyers search for, in 80 characters. What a title has no room for goes in this
+// order: the game, the set. The name is cut last, and what the copy is always stays.
+function ebayTitle(item) {
+  const game = item.game === 'custom' ? '' : games.get(item.game)?.short;
+  const number = numberOf(item);
+  const copy = [
+    number && `#${number}`,
+    finishOf(item) !== 'Normal' && finishOf(item),
+    item.language && item.language !== 'English' && item.language,
+    ...flagsOf(item),
+    isGraded(item) ? gradeOf(item) : SHORT_CONDITION[item.condition] || 'NM',
+  ].filter(Boolean).join(' ');
+  const join = (...parts) => parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  const name = nameOf(item);
+  const fits = [join(game, name, item.set_name, copy), join(name, item.set_name, copy), join(name, copy)]
+    .find(title => title.length <= EBAY_TITLE_MAX);
+  return fits || join(name.slice(0, Math.max(0, EBAY_TITLE_MAX - copy.length - 1)), copy).slice(0, EBAY_TITLE_MAX);
+}
+
+const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// The copy's own notes are left out: they are the owner's, and a listing is public.
+function ebayDescription(item) {
+  return [
+    ['Card', nameOf(item)],
+    ['Set', item.set_name],
+    ['Number', numberOf(item)],
+    ['Rarity', item.rarity],
+    ['Finish', finishOf(item)],
+    ['Language', item.language || 'English'],
+    isGraded(item) ? ['Grade', gradeOf(item)] : ['Condition', item.condition || 'Near Mint'],
+    ['Cert number', isGraded(item) && item.cert_number],
+    ['Also', flagsOf(item).join(', ')],
+  ].filter(([, value]) => value).map(([label, value]) => `<p>${label}: ${escapeHtml(value)}</p>`).join('');
+}
+
 // The layouts, by the name the export is asked for. `row` writes one copy; a
 // format with a `quantity` column writes identical copies as one line (merge,
 // below), summing that column and the `trade` one, and keeping the earliest or
-// latest of its date columns. `games` limits an app that holds one game to it.
+// latest of its date columns and the first copy's `first` ones. `before` is lines that
+// go above the header row. `games` limits an app that holds one game to it.
 const EXPORT_FORMATS = {
   // Bindarr's own, one row per copy. The columns after "Added At" came in 1.11,
   // after every older one, so a reader of the older file still finds its columns.
@@ -255,13 +309,35 @@ const EXPORT_FORMATS = {
       'My Price': '',
     }),
   },
+  // Drafts for eBay. `ask_usd` is the copy's value in dollars (routes/importExport.js),
+  // empty where there is none. The SKU names the first copy of the line, so an order can
+  // be traced to it. Photos and the condition are for the seller to add: eBay wants
+  // pictures of the card itself, and its card grades have no column here.
+  ebay: {
+    before: EBAY_INFO,
+    quantity: 'Quantity',
+    first: ['Custom label (SKU)'],
+    row: (item) => ({
+      'Action(SiteID=US|Country=US|Currency=USD|Version=1193|CC=UTF-8)': 'Draft',
+      'Custom label (SKU)': item.entry_id ? `bindarr-${item.entry_id}` : '',
+      'Category ID': EBAY_CATEGORY,
+      'Title': ebayTitle(item),
+      'UPC': '',
+      'Price': item.ask_usd > 0 ? money(item.ask_usd) : '',
+      'Quantity': copiesOf(item),
+      'Item photo URL': '',
+      'Condition ID': '',
+      'Description': ebayDescription(item),
+      'Format': 'FixedPrice',
+    }),
+  },
 };
 
 // Identical copies as one line: rows that agree on every column but the counts and
 // the dates are one row, the counts summed, each date the group's earliest (when
 // it came in) or latest (when it last changed). Order is each line's first copy.
-function mergeCopies(rows, { quantity, trade, earliest = [], latest = [] }) {
-  const counted = new Set([quantity, trade, ...earliest, ...latest].filter(Boolean));
+function mergeCopies(rows, { quantity, trade, earliest = [], latest = [], first = [] }) {
+  const counted = new Set([quantity, trade, ...earliest, ...latest, ...first].filter(Boolean));
   const lines = new Map();
   for (const row of rows) {
     const key = JSON.stringify(Object.entries(row).filter(([column]) => !counted.has(column)));
@@ -303,7 +379,7 @@ function generateExportCSV(collectionItems, formatType = 'internal') {
   if (mappedRows.length === 0) return '';
 
   const headers = Object.keys(mappedRows[0]);
-  const csvRows = [headers.join(',')];
+  const csvRows = [...(format.before || []), headers.join(',')];
 
   for (const row of mappedRows) {
     const values = headers.map(header => {

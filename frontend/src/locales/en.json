@@ -318,6 +318,7 @@
   "cards.nothingFound": "Nothing found. Try fewer words or the card number.",
   "cards.export": "Export",
   "cards.exportHint": "Download the selected cards as a CSV",
+  "cards.exportEbay": "Export eBay drafts",
   "login.taglineLogin": "Log in to your collection",
   "login.taglineRegister": "Create an account",
   "login.setupTagline": "Set up this server",

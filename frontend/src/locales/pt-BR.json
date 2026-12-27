@@ -1825,6 +1825,7 @@
   "cards.nothingFound": "Nada encontrado. Tente menos palavras ou o número da carta.",
   "cards.export": "Exportar",
   "cards.exportHint": "Baixar as cartas selecionadas em CSV",
+  "cards.exportEbay": "Exportar rascunhos do eBay",
   "nav.lists": "Listas",
   "navTabs.title": "Abas",
   "navTabs.hint": "As abas desativadas vão para o menu da conta. Início e Cartas sempre ficam.",

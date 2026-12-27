@@ -1825,6 +1825,7 @@
   "cards.nothingFound": "No se ha encontrado nada. Prueba con menos palabras o con el número de la carta.",
   "cards.export": "Exportar",
   "cards.exportHint": "Descarga las cartas seleccionadas en un CSV",
+  "cards.exportEbay": "Exportar borradores de eBay",
   "nav.lists": "Listas",
   "navTabs.title": "Pestañas",
   "navTabs.hint": "Las pestañas que desactives pasan al menú de tu cuenta. Inicio y Cartas se quedan siempre.",

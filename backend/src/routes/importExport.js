@@ -4,7 +4,9 @@ const db = require('../db');
 const { parseManaboxText, PRESETS } = require('../utils/csvMappers');
 const scryfallApi = require('../scryfallApi');
 const { generateExportCSV, EXPORT_FORMATS } = require('../utils/csvExporters');
-const { resolveCardPrice } = require('../utils/priceHelpers');
+const { resolveCardPrice, copyValue, valuationOf } = require('../utils/priceHelpers');
+const { convert } = require('../utils/fx');
+const fxRates = require('../fxRates');
 const { isBinderType } = require('../utils/compartmentSort');
 const games = require('../utils/games');
 const { importLimiter, importPreviewLimiter } = require('../middleware/auth');
@@ -79,6 +81,7 @@ async function sendExport(req, res, entryIds = null) {
       cc.price_reverse_holofoil,
       cc.price_1st_edition,
       cc.price_etched,
+      cc.price_currency,
       l.name as location_name,
       l.type as location_type,
       cp.idx as compartment_idx,
@@ -111,8 +114,15 @@ async function sendExport(req, res, entryIds = null) {
   // Edition and every slab. price_trend is destructured OUT along with the
   // per-printing columns: the CSV strategies read `item.price_trend ||
   // item.market_price`, so leaving it in would win over the resolved number.
-  const rows = raw.map(({ price_trend, price_normal, price_holofoil, price_reverse_holofoil, price_1st_edition, price_etched, entry_id, ...keep }) => ({
+  // An eBay draft asks the copy's value, as the selection bar counts it, in dollars. With
+  // no exchange rate it asks nothing.
+  const forEbay = !asJson && targetFormat === 'ebay';
+  const fx = forEbay ? await fxRates.latestRates() : null;
+  const valuation = valuationOf(req.user);
+  const ebayFields = (row) => ({ entry_id: row.entry_id, ask_usd: convert(copyValue(row, valuation), row.price_currency, 'USD', fx) });
+  const rows = raw.map(({ price_trend, price_normal, price_holofoil, price_reverse_holofoil, price_1st_edition, price_etched, price_currency, entry_id, ...keep }, index) => ({
     ...keep,
+    ...(forEbay ? ebayFields(raw[index]) : {}),
     market_price: resolveCardPrice({ price_trend, price_normal, price_holofoil, price_reverse_holofoil, price_1st_edition, price_etched, ...keep, market_value: null }),
     tags: tagsOf.get(entry_id) || [],
     // The two sub-location columns the exporters read. They used to be selected

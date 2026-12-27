@@ -1573,6 +1573,7 @@
   "cards.nothingFound": "找不到。試著少打幾個字，或輸入卡片編號。",
   "cards.export": "匯出",
   "cards.exportHint": "把選取的卡片下載成 CSV",
+  "cards.exportEbay": "匯出 eBay 草稿",
   "nav.lists": "清單",
   "navTabs.title": "分頁",
   "navTabs.hint": "關掉的分頁會移到帳號選單，首頁和卡片固定保留。",

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeftRight, Coins, Download, MapPin, PackageOpen, Pencil, Swords, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, Coins, Download, MapPin, PackageOpen, Pencil, Store, Swords, Trash2 } from 'lucide-react';
 import BulkEditDialog from '../BulkEditDialog';
 import SelectionBar from '../SelectionBar';
 import SellCopiesDialog from '../SellCopiesDialog';
@@ -54,6 +54,7 @@ export default function CopyBar({ picks, rows, places, here = null, game, stamp,
     { key: 'edit', label: t('common.edit'), Icon: Pencil, main: true, onSelect: () => setDialog('edit') },
     { key: 'sell', label: t('pick.sell'), Icon: Coins, onSelect: () => setDialog('sell') },
     { key: 'export', label: t('cards.export'), Icon: Download, title: t('cards.exportHint'), onSelect: () => exportCopies(ids, { showToast, t }) },
+    { key: 'ebay', label: t('cards.exportEbay'), Icon: Store, rare: true, onSelect: () => exportCopies(ids, { showToast, t, ebay: true }) },
     { key: 'delete', label: t('common.delete'), Icon: Trash2, danger: true, onSelect: () => runBulk('delete', null) },
     units.length > 0 && { key: 'pack', label: t('pick.fromPack'), Icon: PackageOpen, rare: true, onSelect: () => setDialog('pack') },
   ];
