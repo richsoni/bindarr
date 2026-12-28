@@ -7,7 +7,59 @@ release also carries fuller notes on its
 ## [Unreleased]
 
 ### Added
+
 - **Export eBay drafts**: select cards and make a file for eBay's bulk upload, with titles, prices and descriptions filled in.
+- **Gains on sealed products**: what each one cost, what you sold out of it, the value
+  left, and the realized and potential gain.
+- **What a half-scanned box still has to give.** With only some of a box's cards in,
+  its page says how much of the price no card carries yet.
+
+### Changed
+
+- **Another member's list of what is in a product no longer changes your purchases.**
+  Opening one adds what the list said when you saved the purchase. A list you were never
+  shown adds nothing. Your own lists and an admin's work as before.
+
+### Fixed
+
+- **Sorting a full binder lost sight of cards.** Cards that no longer fit go to Unsorted,
+  Bindarr says how many, and Undo brings them back.
+- **A card taken out of a box kept its share of the price.** The share goes back to the
+  cards still in the box. A price you typed yourself stays.
+- **A total you typed for a box was forgotten when more cards were added.** It holds now,
+  until you change the price of the box.
+- **A planned card could be moved to a binder that doesn't allow its game.**
+- **Restoring a backup accepted lists of contents the app itself refuses**, such as a
+  product that contains itself. It also left a deck marked as taken out when none of its
+  copies came back.
+- **The container didn't start with certificates mounted read-only inside the data
+  folder**, or with a broken link in it. The examples now mount them at `/certs`.
+- **A taken HTTPS port stopped the whole server.** It is logged, and plain HTTP goes on.
+- **A webhook asking for a very long wait kept the server busy.** Bindarr waits an hour at
+  the most, and gives up on a message after being told to wait 12 times.
+- **Maintenance scripts run with `docker exec` could leave files the server can't open.**
+- **Friends could open a binder of a game you don't share**, empty and with its name, by
+  guessing its number. It is refused now.
+- **Turning on Friends without a name used your whole username**, which can be an email
+  address. Only the part before the @ is used now.
+- **`FRIENDS=local` still made one call when you blocked a friend on another server.**
+- **Uploaded pictures are checked more strictly**: photos and pictures only, up to 64
+  megapixels. A profile picture can no longer claim a false size.
+- **Scans sent to the API as a sideways photo** are turned the right way first.
+- **The phone app waited while it downloaded several things at once** in the background.
+- **The demo no longer updates prices and sets in the background.**
+- **Changes made offline**: grades can be edited, and one more copy can be undone from the
+  table. Sending stops cleanly when the phone is full, and asks you to log in again when
+  your session has ended. After you restore a backup, old cards no longer show up offline.
+- **A change whose connection dropped was called "not sure it was saved"** while the server
+  was still saving it.
+- **Links to shared tags and to the wishlist didn't work when copied in the phone app.**
+- **One damaged card could empty a whole page of cards.** It is shown without the damaged
+  part now, and a shared page that fails says so instead of staying blank.
+- **Prices were refreshed hours too late or too early** on servers not set to UTC.
+- **A scan data build could hang on a download that stopped.** It gives up after two
+  minutes without data.
+- **The record of sent notifications kept growing.** It is cleared after 90 days.
 
 ## [2.2.0] - 2026-12-27
 

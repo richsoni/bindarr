@@ -485,6 +485,45 @@ async function main() {
   assert.ok(notify._blockedUntil.get(discordId) - Date.now() > 20000,
     'Remaining: 0 pauses the channel pre-emptively, for Reset-After');
 
+  // A wait longer than an hour is cut to one, and the queue sleeps through it: a timer
+  // past setTimeout's range would fire at once, thousands of times over.
+  await db.run(`DELETE FROM notification_log`);
+  notify._blockedUntil.clear();
+  responder = () => ({ status: 429, headers: { 'Retry-After': String(90 * 24 * 3600) } });
+  await notify.notifyAdmins({ type: 'backup_failed', error: 'wait long' });
+  await notify.flush();
+  row = (await logFor(alice))[0];
+  assert.ok(row.next_attempt_at - Date.now() <= 60 * 60 * 1000, 'an hour at the most');
+  await db.run(`UPDATE notification_log SET next_attempt_at = ?`, [Date.now() + 60 * 24 * 3600 * 1000]);
+  const { get } = db;
+  let wakes = 0;
+  db.get = (sql, ...rest) => { if (/MIN\(next_attempt_at\)/.test(sql)) wakes++; return get(sql, ...rest); };
+  await notify.flush();
+  await new Promise(resolve => setTimeout(resolve, 400));
+  db.get = get;
+  assert.ok(wakes <= 2, `the queue sleeps, it does not spin (${wakes} wakes)`);
+  // One that only ever says "wait" is given up on.
+  for (let i = 0; i < 20; i++) {
+    notify._blockedUntil.clear();
+    await db.run(`UPDATE notification_log SET next_attempt_at = 0 WHERE status = 'pending'`);
+    await notify.flush();
+  }
+  row = (await logFor(alice))[0];
+  assert.deepStrictEqual([row.status, row.attempts, row.rate_limits], ['failed', 0, 12]);
+
+  // The log does not grow for ever; the last message of a channel stays.
+  await db.run(`DELETE FROM notification_log`);
+  const logged = (status, days) => db.run(
+    `INSERT INTO notification_log (user_id, channel_id, event_type, payload, status, created_at) VALUES (?, ?, 'backup_failed', '{}', ?, DATETIME('now', ?))`,
+    [alice, aliceHook, status, `-${days} days`]);
+  for (const [status, days] of [['sent', 200], ['pending', 200], ['failed', 120], ['sent', 100]]) await logged(status, days);
+  await notify.purgeLog();
+  assert.deepStrictEqual((await db.all(`SELECT status FROM notification_log ORDER BY id`)).map(r => r.status), ['pending', 'sent']);
+  await logged('sent', 1);
+  await notify.purgeLog();
+  assert.deepStrictEqual((await db.all(`SELECT status FROM notification_log ORDER BY id`)).map(r => r.status), ['pending', 'sent']);
+  await db.run(`DELETE FROM notification_log`);
+
   // A message for a deleted channel is dropped, not retried forever.
   await db.run(`INSERT INTO notification_log (user_id, channel_id, event_type, payload, next_attempt_at) VALUES (?, NULL, 'x', '{}', 0)`, [alice]);
   await notify.flush();

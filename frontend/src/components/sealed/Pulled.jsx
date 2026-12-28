@@ -6,14 +6,16 @@ import { displayName } from '../../utils/languages';
 import { printingLabel } from '../../utils/cardOptions';
 import { sendJson } from '../../utils/request';
 import { failureText } from '../../utils/apiError';
+import { historyUndo, undoToast } from '../../utils/undo';
 import { useFx } from '../../utils/useFx';
 import { useT } from '../../utils/i18n';
 
 const FIRST = 10;
 
 // What came out of an opened unit: the dearest cards, and all of them on request, where
-// one that does not belong can be taken off again. `cards` is null while it is read.
-export default function Pulled({ unit, several, cards, onScan, onLink, onChanged, showToast, nav }) {
+// one that does not belong can be taken off again. `cards` is null while it is read, and
+// `cost` says what the unit cost and how much of it no card carries yet.
+export default function Pulled({ unit, several, cards, cost, onScan, onLink, onChanged, showToast, nav }) {
   const { t } = useT();
   const { show } = useFx();
   const [all, setAll] = useState(false);
@@ -23,7 +25,8 @@ export default function Pulled({ unit, several, cards, onScan, onLink, onChanged
 
   const unlink = async (card) => {
     try {
-      await sendJson(`/api/collection/${card.entry_id}`, 'PUT', { sealed_unit_id: null });
+      const { data } = await sendJson('/api/collection/bulk', 'POST', { entry_ids: [card.entry_id], action: 'set_sealed_unit', value: null });
+      showToast?.(t('lists.removed', { name: displayName(card) }), undoToast(historyUndo(data), { showToast, t, onDone: onChanged }));
       onChanged();
     } catch (err) {
       showToast?.(failureText(t, err, 'common.errSave'), { error: true });
@@ -64,6 +67,7 @@ export default function Pulled({ unit, several, cards, onScan, onLink, onChanged
           ))}
         </ul>
       )}
+      {count > 0 && cost?.left > 0 && <p className="home-note">{t('sealed.costLeft', { left: priceText(cost.left), total: priceText(cost.total) })}</p>}
       <div className="sealed-links">
         {count > 0 && (
           <button type="button" className="finder-link" aria-expanded={all} onClick={() => setAll(!all)}>
