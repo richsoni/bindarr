@@ -77,7 +77,6 @@
     "tcgplayerCategories": [89],
     "scan": { "publishedIds": null },
     "psaBrand": "RIFTBOUND",
-    "nativeApp": false,
     "notice": "riot"
   },
   {
@@ -195,6 +194,25 @@
     "psaBrand": "GUNDAM"
   },
   {
+    "value": "champions",
+    "label": "Marvel Champions: The Card Game",
+    "short": "Marvel Champions",
+    "idPrefixes": ["champions-"],
+    "setIdPrefix": "champions-",
+    "provider": "marvelcdb",
+    "defaultEnabled": false,
+    "languages": ["en"],
+    "printings": "plain",
+    "playset": 3,
+    "features": { "prices": false, "scan": false, "grading": false, "gradedPrices": false, "decks": true, "packs": true },
+    "deck": { "defaultFormat": "Standard", "defaultSize": 40 },
+    "cardBack": "default",
+    "marketplaces": { "tcgplayer": false, "cardmarket": false, "tcgplayerSearchLine": null },
+    "tcgplayerCategories": [],
+    "scan": { "publishedIds": null },
+    "psaBrand": null
+  },
+  {
     "value": "custom",
     "label": "Custom cards",
     "short": "Custom",
@@ -205,9 +223,10 @@
     "languages": ["en", "ja", "de", "fr", "es", "it", "pt", "ko", "ru", "zh-tw", "zh-cn"],
     "printings": "foil",
     "playset": 4,
-    "features": { "prices": false, "scan": false, "grading": false, "gradedPrices": false, "decks": false },
+    "features": { "prices": false, "scan": true, "grading": false, "gradedPrices": false, "decks": false },
     "deck": { "defaultFormat": "Casual", "defaultSize": 60 },
     "cardBack": "custom",
+    "scan": { "publishedIds": null, "source": "local" },
     "marketplaces": { "tcgplayer": false, "cardmarket": false, "tcgplayerSearchLine": null },
     "tcgplayerCategories": [],
     "psaBrand": null

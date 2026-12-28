@@ -60,7 +60,7 @@ On the self-signed port the app runs without its offline mode (the service worke
 | Tag | Points at |
 | --- | --- |
 | `latest` | The newest release. |
-| `2.0`, `2.0.2` | A specific release. |
+| `2.2`, `2.2.0` | A specific release. |
 | `edge` | The newest `main` commit, including unreleased work. |
 | `sha-<short>` | One exact commit. |
 
@@ -86,7 +86,7 @@ Data lives in `app/backend/database/` and the scan models in `app/backend/data/m
 
 ## Mobile apps
 
-On Android, [join the test on Google Play](https://play.google.com/apps/testing/com.bindarr.app) and install the app from there, or use the APK attached to each [release](https://github.com/thenotoriousJeremy/bindarr/releases/latest) (allow installing from unknown sources). The APK is for phones and tablets with ARM processors, so it does not install on an emulator or an Intel/AMD Chromebook. The iOS app has no public TestFlight yet.
+On Android, use the APK attached to each [release](https://github.com/thenotoriousJeremy/bindarr/releases/latest) (allow installing from unknown sources). To install from Google Play, email [testers@bindarr.dev](mailto:testers@bindarr.dev?subject=Android%20tester) with the address of your Google account. When you get a reply, [join the test](https://play.google.com/apps/testing/com.bindarr.app) with that account. The APK is for phones and tablets with ARM processors, so it does not install on an emulator or an Intel/AMD Chromebook. On an iPhone or iPad, install Apple's TestFlight app, then [join the test](https://testflight.apple.com/join/Jeb9vU7Q).
 
 At sign-in, choose:
 
@@ -98,8 +98,6 @@ If your server's certificate comes from a private CA, install that CA on the pho
 
 - **Android:** Settings → Security → Encryption & credentials → Install a certificate → CA certificate.
 - **iOS:** install the profile, then turn on full trust for it under Settings → General → About → Certificate Trust Settings.
-
-Riftbound is hidden in the mobile apps, the APK included: Riot's fan policy doesn't allow its cards in App Store or Google Play apps.
 
 ## From source
 

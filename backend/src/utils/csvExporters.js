@@ -191,7 +191,7 @@ const EXPORT_FORMATS = {
       'Set Name': item.set_name || '',
       'Set ID': item.set_id || item.set_code || '',
       'Card Number': numberOf(item),
-      'Rarity': item.rarity || 'Common',
+      'Rarity': item.rarity || '',
       'Quantity': copiesOf(item),
       'Condition': item.condition || 'Near Mint',
       'Printing': item.printing || 'Normal',
@@ -218,6 +218,8 @@ const EXPORT_FORMATS = {
       'Proxy': yes(item.proxy),
       // Semicolons, since a tag's name may hold a comma.
       'Tags': (item.tags || []).join('; '),
+      // Which page or row, where the column above gives the name the owner put on it.
+      'Page Number': item.compartment_idx ?? '',
     }),
   },
   // TCGplayer's collection export.

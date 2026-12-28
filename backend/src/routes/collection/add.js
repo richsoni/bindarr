@@ -117,9 +117,11 @@ function checkAddBody(body) {
 // (the owner's default, users.default_price_paid) what the copy is worth the day
 // it is added, so its gain starts at zero instead of at its whole value. Never for
 // a copy opened from a sealed unit, whose cost is the unit's, shared out when it
-// is linked (utils/sealedCostAllocation).
+// is linked (utils/sealedCostAllocation). A game sold in packs that always hold the same
+// cards (Marvel Champions) has no price for one card, so there it is not known.
 function defaultPricePaid(user, card, copy) {
   if (copy.sealed_unit_id != null) return 0;
+  if (games.hasFeature(card.game, 'packs')) return null;
   if (user && user.default_price_paid != null && !Number(user.default_price_paid)) return 0;
   return copyValue({ ...card, ...copy, market_value: null }, valuationOf(user)) || 0;
 }
@@ -127,7 +129,7 @@ function defaultPricePaid(user, card, copy) {
 // A copy is always on the collection: an add that says list_type 'wishlist' wants
 // the card rather than holds it, and the routes below send it to the default
 // Wishlist instead (wantInstead), never here.
-async function addCardToCollection(user, body, { resolvedCard = null } = {}) {
+async function addCardToCollection(user, body, { resolvedCard = null, batchId = null } = {}) {
   const {
     card_id,
     condition = 'Near Mint',
@@ -217,13 +219,15 @@ async function addCardToCollection(user, body, { resolvedCard = null } = {}) {
         INSERT INTO collection (
           card_id, user_id, quantity, condition, printing, language, purchase_price,
           location_id, compartment_id, position, is_trade, list_type, game,
-          grader, grade, cert_number, sealed_unit_id, signed, altered, misprint, proxy
-        ) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, 'collection', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          grader, grade, cert_number, sealed_unit_id, signed, altered, misprint, proxy, box_share
+        ) VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, 'collection', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `, [
         cardId, req.user.id, condition, printing, language, paid,
         place.compartment_id ? (place.location_id ?? location_id) : null, place.compartment_id, place.compartment_id ? place.position : 0,
         is_trade ? 1 : 0, effectiveGame,
-        grader, gradeValue, certValue, sealedUnitId, flags.signed, flags.altered, flags.misprint, flags.proxy
+        grader, gradeValue, certValue, sealedUnitId, flags.signed, flags.altered, flags.misprint, flags.proxy,
+        // A price the member gave is theirs: sharing a box's price later leaves it.
+        purchasePrice != null && sealedUnitId == null ? -1 : null
       ]);
       lastInsertedId = result.lastID;
       if (place.compartment_id) lastPlacedId = lastInsertedId;
@@ -233,10 +237,11 @@ async function addCardToCollection(user, body, { resolvedCard = null } = {}) {
     if (plan) await rebalanceCompartments(db, plan.touched());
 
     await recordPrice(cardId, card.price_trend);
+    // With a batch id the adds are one action an Undo can take back.
     await recordEvents(req.user.id, insertedIds.map(entryId => ({
       entry_id: entryId, card_id: cardId, event: sealedUnitId != null ? 'opened' : 'added',
-      changes: { printing: [null, printing], condition: [null, condition], purchase_price: [null, paid] },
-    })));
+      changes: { ...(batchId ? { created: [null, true] } : {}), printing: [null, printing], condition: [null, condition], purchase_price: [null, paid] },
+    })), { batchId });
 
     const noRoom = placements.filter(p => p.full).length;
     return {

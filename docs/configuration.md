@@ -17,6 +17,7 @@ Every setting is an optional environment variable. Set them in your compose file
 | `HTTPS_PORT` | `3443` in Docker, off otherwise | HTTPS port. `""` serves HTTP only. |
 | `SSL_CERT_PATH`, `SSL_KEY_PATH` | | Your own certificate instead of the generated self-signed one. |
 | `DB_PATH` | `/app/database/bindarr.db` in Docker | The SQLite file. A relative path is read from `backend/`. |
+| `SQLITE_CACHE_MB` | `64` | Memory SQLite may use for the database, in MB. Lower it on a very small machine. |
 | `PUBLIC_BASE_URL` | | The address users reach Bindarr at behind a proxy, e.g. `https://cards.example.com`. Used for share links and SSO, and allowed as a CORS origin. Also settable in Admin. |
 | `TRUST_PROXY` | | The number of reverse proxies in front of Bindarr (usually `1`), so rate limits see the real client address. Leave unset when clients connect directly. `true` means `1`. |
 | `CORS_ORIGIN` | | More allowed origins, comma-separated. Localhost and private-network origins are always allowed. |
@@ -73,6 +74,7 @@ Node reads it once at startup, so it must be in the container's environment, not
 | `POKEMON_TCG_API_KEY` | | Only for installs still on pokemontcg.io. Ignored from 1 March 2027, when it shuts down. |
 | `TCGCSV_BASE_URL` | the project's mirror | Where TCGplayer data comes from. See [the TCGCSV mirror](card-data.md#the-tcgcsv-mirror). Don't point it at tcgcsv.com. |
 | `RIFTCODEX_BASE_URL` | `https://api.riftcodex.com` | Riftbound card data. |
+| `MARVELCDB_BASE_URL` | `https://marvelcdb.com` | Marvel Champions card data. |
 | `CV_MODEL_DIR` | `/app/database/models` in Docker | Scan models and catalogs. Must be persistent storage. |
 | `CV_SCAN_GAP` | `0.10` | How far the best match must beat the next before it counts. Lower accepts more guesses. |
 | `CATALOG_AUTO_UPDATE` | on | `0` stops adding newly released cards to your catalogs. |

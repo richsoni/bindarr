@@ -84,6 +84,15 @@ async function main() {
     'lorcana-1': ['The First Chapter', 1, 204],
   });
 
+  // Four, the fullest first, and one with nothing missing last: Home shows what is in
+  // progress.
+  await db.run(`INSERT INTO sets (id, name, printed_total, total, game) VALUES ('lorcana-p', 'Promo', 1, 1, 'lorcana')`);
+  await db.run(`INSERT INTO card_cache (id, name, set_id, set_name, number, game, language) VALUES ('lorcana-promo', 'Mickey Mouse', 'lorcana-p', 'Promo', '1', 'lorcana', 'English')`);
+  await db.run(`INSERT INTO collection (card_id, user_id, quantity, list_type, game) VALUES ('lorcana-promo', 1, 1, 'collection', 'lorcana')`);
+  assert.deepStrictEqual((await stats({ game: 'lorcana' })).map(s => [s.setId, s.percent]), [['lorcana-1', 0.5], ['lorcana-p', 100]]);
+  assert.deepStrictEqual((await stats()).map(s => s.setId), ['sv1', 'mh3', 'lorcana-1', 'lea']);
+  await db.run(`DELETE FROM collection WHERE card_id = 'lorcana-promo'`);
+
   // The per-game view keeps to its game.
   assert.deepStrictEqual(Object.keys(bySet(await stats({ game: 'mtg' }))).sort(), ['lea', 'mh3']);
   assert.deepStrictEqual(Object.keys(bySet(await stats({ game: 'lorcana' }))), ['lorcana-1']);
@@ -103,6 +112,9 @@ async function main() {
   assert.deepStrictEqual(sets.map(s => [s.setId, s.game, s.lang, s.ownedUnique, s.totalCards]), [['mh3', 'mtg', 'en', 2, 3], ['lea', 'mtg', 'en', 1, 295]]);
   assert.deepStrictEqual([sets[0].pictures.sort(), sets[0].missing_value, sets[0].unpriced_missing], [['mtg-breaker-en.png', 'mtg-breaker-ja.png'], { USD: 2.5 }, 0]);
   assert.strictEqual(sets[1].missing_value, undefined, 'a set never opened has no list to price');
+  // A card with no image_url is offered by id, for art added here (custom cards).
+  assert.deepStrictEqual(sets[0].artless, ['mtg-emrakul'], 'the owned card with no image goes by id');
+  assert.ok(sets[1].artless.length > 0 && sets[1].pictures.length === 0, 'and so do all of a set with none');
   assert.deepStrictEqual((await started({ games: 'pokemon,lorcana' })).body.sets.map(s => s.game).sort(), ['lorcana', 'pokemon']);
 
   // Cards sharing a number (#222): two owned are two, and the dashboard agrees with

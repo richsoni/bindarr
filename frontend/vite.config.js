@@ -30,9 +30,9 @@ const servePublicOrt = {
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  // Demo build is served from https://<user>.github.io/bindarr/, so assets need
+  // Demo build is served from https://bindarr.dev/demo/ (website.yml), so assets need
   // that sub-path prefix. Every other build (web/mobile) stays root-relative.
-  base: process.env.VITE_DEMO ? '/bindarr/' : '/',
+  base: process.env.VITE_DEMO ? '/demo/' : '/',
   // serviceWorker emits /sw.js (offline shell + last-read data) on a web build
   // only; the device-mode harness answers /api in the page and gets none.
   plugins: [react(), basicSsl(), ...(deviceWeb ? [servePublicOrt] : [serviceWorker({ version: pkg.version })])],
@@ -57,11 +57,11 @@ export default defineConfig({
     namedExports: false,
     stringify: false,
   },
-  // Ship source maps so a minified production error (e.g. a device-only crash in
-  // the Android WebView) maps back to real file:line via chrome://inspect. Repo
-  // is public, so exposing sources costs nothing.
+  // No source maps in what ships: they were a third of dist/, carried into the apps, the
+  // Docker image and the server binaries. To map a minified error back to file:line (a
+  // crash in the Android WebView, via chrome://inspect), build with VITE_SOURCEMAP=1.
   build: {
-    sourcemap: true,
+    sourcemap: !!process.env.VITE_SOURCEMAP,
   },
   server: {
     port: 5173,

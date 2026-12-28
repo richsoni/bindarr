@@ -21,6 +21,10 @@ const KEYS = {
   provider_unavailable: 'apiError.providerUnavailable',
   page_locked: 'apiError.pageLocked',
   page_not_allowed: 'loc.moveRuleMismatch',
+  plan_not_by_hand: 'apiError.planNotByHand',
+  plan_not_allowed: 'apiError.planNotAllowed',
+  pocket_taken: 'apiError.pocketTaken',
+  pocket_planned: 'apiError.pocketPlanned',
   resort_changed: 'apiError.resortChanged',
   trash_place_gone: 'apiError.trashPlaceGone',
   trash_page_gone: 'apiError.trashPageGone',
@@ -84,6 +88,9 @@ const KEYS = {
   view_name_taken: 'apiError.viewNameTaken',
   too_many_views: 'apiError.tooManyViews',
   invalid_condition_factors: 'apiError.invalidConditionFactors',
+  // Packs (routes/packs.js).
+  packs_unavailable: 'packs.errUnavailable',
+  pack_not_found: 'packs.errGone',
   // What a slab's number is of (routes/collection/search.js asks PSA).
   psa_no_key: 'apiError.psaNoKey',
   psa_key_refused: 'apiError.psaKeyRefused',
@@ -105,6 +112,7 @@ const KEYS = {
   friend_name_needed: 'apiError.friendNameNeeded',
   friend_no_address: 'apiError.friendNoAddress',
   friend_box_empty: 'apiError.friendBoxEmpty',
+  friend_box_unshared: 'apiError.friendBoxUnshared',
   friend_trade_gone: 'apiError.friendTradeGone',
   friend_trade_changed: 'apiError.friendTradeChanged',
   friend_trade_short: 'apiError.friendTradeShort',

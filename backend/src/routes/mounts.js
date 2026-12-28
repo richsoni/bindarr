@@ -45,6 +45,8 @@ const API_MOUNTS = [
   { path: '/api/find', router: () => require('./find'), device: 'mount' },
   { path: '/api', router: () => require('./collection'), device: 'mount' },
   { path: '/api', router: () => require('./storage'), device: 'mount' },
+  // Cards planned into binder pockets: full paths inside (/planned-pockets...).
+  { path: '/api', router: () => require('./plannedPockets'), device: 'mount' },
   { path: '/api', router: () => require('./stats'), device: 'mount' },
   { path: '/api', router: () => require('./importExport'), device: 'mount' },
   { path: '/api', router: () => require('./notes'), device: 'mount' },
@@ -77,6 +79,7 @@ const API_MOUNTS = [
   // Cards typed in by hand: plain SQL, so the phone runs it too.
   { path: '/api/custom-cards', router: () => require('./customCards'), device: 'mount' },
   { path: '/api/precons', router: () => require('./precons'), device: 'mount' },
+  { path: '/api/packs', router: () => require('./packs'), device: 'mount' },
   { path: '/api/friends', router: () => require('./friends'), device: 'mount' },
   // Price alerts go out through webhooks and mail relays a server reaches.
   { path: '/api/notifications', router: 'notifications', device: 501 },

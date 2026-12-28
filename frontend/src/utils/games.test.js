@@ -12,10 +12,16 @@ globalThis.localStorage = {
   clear: () => store.clear(),
 };
 
+// The phone apps have every game the web version has. (window.Capacitor is what their
+// shell brings.)
+globalThis.Capacitor = { isNativePlatform: () => true };
+
 const {
-  enabledGames, isGameEnabled, showGamePicker, gameOptions,
+  GAMES, enabledGames, isGameEnabled, showGamePicker, gameOptions,
   setGameEnabled, setOwnedGames, addOwnedGames, defaultGame, gameLabel, takesGame,
 } = await import('./games.js');
+
+for (const game of ['riftbound', 'champions']) assert.ok(GAMES.some(g => g.value === game), game);
 
 // --- Default: the four original games; the newer five start switched off -------
 assert.deepStrictEqual(enabledGames(), ['pokemon', 'mtg', 'lorcana', 'riftbound']);
@@ -126,11 +132,10 @@ assert.ok(!takesGame({ game: 'pokemon' }, 'mtg'));
 assert.ok(takesGame({ game: 'pokemon' }, ''), 'asked for no game in particular');
 
 // The registry answers what a card is from its id when the row has no game.
-const { gameOfCard, gameInfo } = await import('./games.js');
+const { gameOfCard } = await import('./games.js');
 assert.strictEqual(gameOfCard({ id: 'riftbound-unl-229.2a-219' }), 'riftbound');
 assert.strictEqual(gameOfCard({ id: 'base1-4' }), 'pokemon');
 assert.strictEqual(gameOfCard({ id: 'not a card' }), null);
-assert.strictEqual(gameInfo('riftbound').nativeApp, false, 'kept out of the store-distributed apps (Riot fan policy)');
 
 // Registry features: only Magic has preconstructed products to import (MTGJSON).
 const { hasFeature, preconGames } = await import('./games.js');
@@ -141,5 +146,17 @@ assert.strictEqual(hasFeature('notagame', 'decks'), false);
 assert.deepStrictEqual(preconGames(), []);
 assert.strictEqual(setGameEnabled('mtg', true), true);
 assert.deepStrictEqual(preconGames(), ['mtg']);
+
+// Marvel Champions is added by whole packs, whose cards are known: nothing to open, scan,
+// grade or price.
+const { hasBoosters, offersPacks, packGames, showsWorth } = await import('./games.js');
+assert.strictEqual(gameOfCard({ id: 'champions-01001a' }), 'champions');
+assert.deepStrictEqual([hasBoosters('champions'), hasBoosters('pokemon'), hasBoosters('')], [false, true, true], 'All games has some with boosters');
+assert.deepStrictEqual([packGames(), offersPacks('')], [[], false], 'off until someone switches it on');
+assert.strictEqual(setGameEnabled('champions', true), true);
+assert.deepStrictEqual([packGames(), offersPacks(''), offersPacks('champions'), offersPacks('mtg')], [['champions'], true, true, false]);
+// What nobody prices shows no $0.00, but a value its owner set.
+assert.deepStrictEqual([showsWorth('champions', 0), showsWorth('custom', 0), showsWorth('champions', 3)], [false, false, true]);
+assert.deepStrictEqual([showsWorth('pokemon', 0), showsWorth('', 0)], [true, true]);
 
 console.log('games self-check passed');

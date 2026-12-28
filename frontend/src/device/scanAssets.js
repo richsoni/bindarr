@@ -200,14 +200,17 @@ async function moveFromOldHome(names) {
 // What the release offers, for sizes and dates before anything is downloaded.
 // Asked for by the scan-setup screen when it opens (DeviceScanSetup), never at
 // launch: nothing goes to GitHub until the owner looks at scanning. Once is enough
-// per launch.
+// per launch. That screen can be open before the app has started and knows where the
+// release is: then initScanAssets asks.
+let indexWanted = false;
 let indexAsked = false;
 export async function loadReleaseIndex() {
+  indexWanted = !release;
   if (!release || !supported || indexAsked) return;
   indexAsked = true;
   try {
     const res = await fetch(`${release.base}/catalogs.json`, { cache: 'no-store' });
-    if (!res.ok) return;
+    if (!res.ok) throw new Error(`catalogs.json: HTTP ${res.status}`);
     const j = await readCappedJson(res, INDEX_MAX_BYTES, 'catalogs.json');
     if (j && Array.isArray(j.catalogs)) {
       index = { ...j, catalogs: j.catalogs.filter(c => c.model === release.model) };
@@ -227,6 +230,16 @@ async function checkFit() {
   unfit = next;
 }
 
+// A download cut off by the app being closed leaves its .part, up to the size of the
+// whole file. Nothing is downloading when the app starts.
+async function removeParts() {
+  const { files } = await Filesystem.readdir({ path: DIR, directory: HOME });
+  for (const f of files) {
+    const name = typeof f === 'string' ? f : f.name;
+    if (name.endsWith('.part')) await Filesystem.deleteFile(at(name)).catch(() => {});
+  }
+}
+
 export async function initScanAssets({ MODELS, CATALOGS, release: rel }) {
   models = MODELS;
   snapshots = CATALOGS;
@@ -234,9 +247,11 @@ export async function initScanAssets({ MODELS, CATALOGS, release: rel }) {
   supported = wasmSimdSupported();
   if (!supported) error = NO_SIMD_MESSAGE;
   await moveFromOldHome([...MODELS, ...CATALOGS].map(a => a.name)).catch(err => console.warn('Scan data move failed:', err));
+  await removeParts().catch(() => { /* nothing downloaded yet */ });
   await refresh();
   await checkFit();
   emit();
+  if (indexWanted) loadReleaseIndex();
 }
 
 // One file to DIR/name through the native downloader, checked against its size
@@ -339,8 +354,11 @@ export async function downloadForGame(game) {
     throw Object.assign(new Error(NO_SIMD_MESSAGE), { code: 'noWasmSimd' });
   }
   error = null;
-  await checkFit();
+  // Said at once, so that neither a second tap nor the daily check starts beside this.
+  busy = { name: game, fraction: null };
+  emit();
   try {
+    await checkFit();
     for (const m of models.filter(a => !present.has(a.name))) {
       busy = { name: m.name, fraction: 0 };
       emit();
@@ -385,21 +403,29 @@ export async function downloadForGame(game) {
 // the scanner). Quiet on failure: scanning keeps the catalog it has.
 export async function updateReleases({ force = false } = {}) {
   if (busy || !release || !supported) return false;
-  await checkFit();
+  const due = [...installed].filter(([, s]) => force || Date.now() - (s.checkedAt || 0) >= RECHECK_MS);
+  if (!due.length) return false;
   let changed = false;
-  for (const [game, s] of [...installed]) {
-    if (unfit.has(game)) continue;
-    if (!force && Date.now() - (s.checkedAt || 0) < RECHECK_MS) continue;
-    try {
-      const before = s.segments.map(x => x.name).join();
-      await syncRelease(game);
-      if (installed.get(game).segments.map(x => x.name).join() !== before) changed = true;
-    } catch (err) {
-      console.warn(`Scan catalog update for ${game} failed: ${err.message}`);
-    } finally {
-      busy = null;
-      emit();
+  // Busy from here to the end, the manifests' fetch included: a download started in
+  // between would write the same files.
+  busy = { name: due[0][0], fraction: null };
+  emit();
+  try {
+    await checkFit();
+    for (const [game, s] of due) {
+      if (unfit.has(game)) continue;
+      try {
+        const before = s.segments.map(x => x.name).join();
+        busy = { name: game, fraction: null };
+        await syncRelease(game);
+        if (installed.get(game).segments.map(x => x.name).join() !== before) changed = true;
+      } catch (err) {
+        console.warn(`Scan catalog update for ${game} failed: ${err.message}`);
+      }
     }
+  } finally {
+    busy = null;
+    emit();
   }
   return changed;
 }

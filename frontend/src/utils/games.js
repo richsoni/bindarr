@@ -11,15 +11,9 @@
 // registry the backend reads too (the import attribute is what lets the bare-Node
 // tests load it). Each entry carries its value and labels plus
 // what the game supports — see gameInfo below.
-import GAME_TABLE from '../../../shared/games.json' with { type: 'json' };
+import GAMES from '../../../shared/games.json' with { type: 'json' };
 
-// A game marked `nativeApp: false` is left out of the store-distributed native
-// app. Riftbound is: Riot's fan policy (Legal Jibber Jabber, section 3) does not
-// allow projects using its IP on the App Store or Google Play without a licence
-// or an approved Riot API key, and Bindarr has neither. The web app is unaffected.
-// window.Capacitor is what the native shell injects; bare Node has none.
-const isNativeShell = () => !!globalThis.Capacitor?.isNativePlatform?.();
-export const GAMES = GAME_TABLE.filter(g => g.nativeApp !== false || !isNativeShell());
+export { GAMES };
 
 const byValue = new Map(GAMES.map(g => [g.value, g]));
 
@@ -28,7 +22,14 @@ export const gameInfo = (game) => byValue.get(String(game || '')) || null;
 
 // Whether a game's registry entry switches a feature on (shared/games.json
 // `features`); mirrors backend/src/utils/games.hasFeature.
-export const hasFeature = (game, feature) => !!gameInfo(game)?.features?.[feature];
+export const hasFeature = (game, feature) => {
+  const entry = gameInfo(game);
+  // Custom cards are scanned from a catalog a server builds. A phone without a
+  // server (apiBase.js's device and demo modes) has none to download.
+  if (feature === 'scan' && entry?.scan?.source === 'local'
+    && ['device', 'demo'].includes(globalThis.localStorage?.getItem('bindarr_mode'))) return false;
+  return !!entry?.features?.[feature];
+};
 // How many copies of one card make a playset (a deck's limit): copies past it are
 // spares. 4 where the registry says nothing, as on the server (utils/games.js).
 export const playsetFor = (game) => (Number.isInteger(gameInfo(game)?.playset) ? gameInfo(game).playset : 4);
@@ -38,6 +39,19 @@ export const playsetFor = (game) => (Number.isInteger(gameInfo(game)?.playset) ?
 export const preconGames = () => enabledGames().filter(g => hasFeature(g, 'precons'));
 // Whether the game has any, or with none given (All games) whether one of them does.
 export const offersPrecons = (game) => (game ? hasFeature(game, 'precons') : preconGames().length > 0);
+
+// The same for games whose products always hold the same cards, and are added whole
+// (routes/packs.js).
+export const packGames = () => enabledGames().filter(g => hasFeature(g, 'packs'));
+export const offersPacks = (game) => (game ? hasFeature(game, 'packs') : packGames().length > 0);
+// The others come in boosters: cards to scan one by one and to grade, and products worth
+// keeping sealed.
+export const hasBoosters = (game) => !game || !hasFeature(game, 'packs');
+
+// Whether to show what a card, or all of a game's, is worth. Some games' cards nobody
+// prices (Marvel Champions, custom cards), and $0.00 would say nothing there: only a value
+// the owner gave one is shown.
+export const showsWorth = (game, amount) => amount > 0 || gameInfo(game)?.features?.prices !== false;
 
 // The game rows from before multi-game support belong to.
 export const LEGACY_GAME = (GAMES.find(g => g.legacy) || GAMES[0]).value;
@@ -133,8 +147,8 @@ export function addOwnedGames(games) {
 // must not go off later for having no cards.
 export function setGameEnabled(game, enabled) {
   if (!ALL.includes(game)) return false;
-  // Read unfiltered: the account's choice for a game this build leaves out
-  // (Riftbound in the store app) has to survive the write.
+  // Read unfiltered: the account's choice for a game this version doesn't know (a phone
+  // app older than its server) has to survive the write.
   const hidden = new Set(readRaw(KEY));
   const shown = new Set(readRaw(SHOWN_KEY));
   const visible = enabledGames().filter(g => g !== game);

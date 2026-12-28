@@ -12,7 +12,7 @@ Scan cards with your phone, track prices, know which binder pocket each card is 
 [![Docker image](https://img.shields.io/badge/ghcr.io-bindarr-2496ED?logo=docker&logoColor=white)](https://github.com/thenotoriousJeremy/bindarr/pkgs/container/bindarr)
 [![License: MIT](https://img.shields.io/github/license/thenotoriousJeremy/bindarr?color=blue)](LICENSE)
 
-[Live demo](https://thenotoriousjeremy.github.io/bindarr/) · [Install](docs/install.md) · [Docs](#documentation) · [Report a bug](https://github.com/thenotoriousJeremy/bindarr/issues/new)
+[bindarr.dev](https://bindarr.dev/) · [Live demo](https://bindarr.dev/demo/) · [Install](docs/install.md) · [Docs](#documentation) · [Report a bug](https://github.com/thenotoriousJeremy/bindarr/issues/new)
 
 </div>
 
@@ -20,21 +20,22 @@ Scan cards with your phone, track prices, know which binder pocket each card is 
 
 ![Bindarr, a self-hosted collection manager for trading cards. Three phones in front of a binder: a Lorcana collection's value over a year, a binder page with cards from nine games, and the camera scanning a Charizard](docs/images/hero.jpg)
 
-The [demo](https://thenotoriousjeremy.github.io/bindarr/) runs the real app on sample data. Edits aren't saved and scanning is off.
+The [demo](https://bindarr.dev/demo/) runs the real app on sample data. Edits aren't saved and scanning is off.
 
 ## Games
 
-Pokémon, Magic: The Gathering, Disney Lorcana, Riftbound, Yu-Gi-Oh!, One Piece, Digimon, Flesh and Blood, Star Wars: Unlimited and the Gundam Card Game.
+Pokémon, Magic: The Gathering, Disney Lorcana, Riftbound, Yu-Gi-Oh!, One Piece, Digimon, Flesh and Blood, Star Wars: Unlimited, the Gundam Card Game and Marvel Champions.
 
 For anything else (a discontinued game, promos or an old set no database has), turn on [**Custom cards**](docs/using-bindarr.md#custom-cards) and add the cards yourself.
 
 ## Features
 
-- **Camera scanning**: identifies a card from a photo of its artwork, for every game.
+- **Camera scanning**: identifies a card from a photo of its artwork, for every game but Marvel Champions.
 - **Storage**: binders by page and pocket, boxes by row and divider. Drag cards into place, or print your own artwork as pocket inserts.
 - **Prices and value**: market prices, value trends, set completion, graded slab values, and alerts through Discord, ntfy, Apprise or a webhook.
 - **Decks**: build from what you own, check the format's rules, and find every card when you take the deck out.
 - **Lists**: a wishlist and any number of lists, with your max price, the current price and what the rest would cost.
+- **Whole packs**: in a game without boosters, such as Marvel Champions, tick the packs you have and all their cards go in.
 - **Sealed product**: track boxes and packs one by one, and link the cards you pull to them.
 - **Trades and gifts** between accounts on the same server.
 - **A feed of your friends' cards**: see the cards your friends add, browse their collections and offer trades, on your server or theirs, with no service in between.
@@ -75,10 +76,18 @@ Other ways to run it (prebuilt server binary, mobile apps, building from source)
 
 ## Mobile apps
 
-- **Android**: [join the test on Google Play](https://play.google.com/apps/testing/com.bindarr.app), or install the APK from the [latest release](https://github.com/thenotoriousJeremy/bindarr/releases/latest).
-- **iOS**: there is no public TestFlight yet.
+- **Android**: install the APK from the [latest release](https://github.com/thenotoriousJeremy/bindarr/releases/latest), or become a tester on Google Play.
+- **iOS**: [join the test on TestFlight](https://testflight.apple.com/join/Jeb9vU7Q).
 
-The apps leave out Riftbound, which is only in the web version. [More about the apps](docs/install.md#mobile-apps).
+### Android testers wanted
+
+Google Play needs 12 people to test Bindarr for 14 days before it can be released there. To join:
+
+1. Email [testers@bindarr.dev](mailto:testers@bindarr.dev?subject=Android%20tester) with the address of the Google account you use on your phone.
+2. When you get a reply, [join the test](https://play.google.com/apps/testing/com.bindarr.app) with that account and install the app from Google Play.
+3. Stay in the test for at least 14 days.
+
+[More about the apps](docs/install.md#mobile-apps).
 
 ## Documentation
 
@@ -94,6 +103,7 @@ The apps leave out Riftbound, which is only in the web version. [More about the 
 | [MOBILE.md](MOBILE.md) | The mobile apps and running without a server |
 | [PROJECT.md](PROJECT.md) | Architecture and code layout |
 | [PRIVACY.md](PRIVACY.md) | Every service Bindarr contacts, and what it sends |
+| [TERMS.md](TERMS.md) | The terms for using the apps, the server, the website and the demo |
 
 ## Contributing
 

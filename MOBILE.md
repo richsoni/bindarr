@@ -111,6 +111,10 @@ the UI makes is answered in-process.
   `db.js` and its migrations run unchanged. The file lives in the app's private
   storage (iOS: `Library/CapacitorDatabase`), which the OS includes in device
   backups. The downloaded scan data is kept out of them (below).
+- CI runs the built bundle on that adapter once, in Node with a stand-in for the
+  plugin (`frontend/scripts/device-smoke.mjs`: start, save a card, restore a
+  backup, open again). The native plugin itself only runs on a phone; the iOS
+  workflow opens the demo in a simulator.
 - A WebView has no async context, so `db.js` cannot tell a transaction's own
   statements from anyone else's there. Requests and the background jobs therefore
   take turns, first come first served (`backend/src/embedded/units.js`): every job
@@ -135,7 +139,13 @@ the UI makes is answered in-process.
   come from the last version synced. A game's first use writes its card list in the
   background too: until it is done, its search and set list answer with what is
   cached and say so (`X-Catalogue-Pending`), and the app shows "downloading" rather
-  than "no matches". Leaving device mode stops these jobs.
+  than "no matches". Riftbound's and Marvel Champions' whole card lists download on
+  first use as a job of their own: the page that asked waits for it, the rest of the
+  app doesn't. Leaving device mode stops these jobs.
+- A phone never asks a provider only for what has changed (`If-None-Match`,
+  `If-Modified-Since`; `askOutright` in `backend/src/embedded/index.js`): Android's
+  web view can't pass on the 304 it may get, and the app would take it for a failed
+  connection.
 - There is one account and no login. The phone's owner is the `admin` user, with a
   session that never expires.
 
@@ -207,7 +217,17 @@ Settings → Backup and export → **Export full backup** saves the whole accoun
 recipes it follows, deals recorded with people outside Bindarr, friends and the key they
 know the account by, and the card data and price history behind them) through the share sheet.
 **Restore a backup** restores it, replacing what the account has. The same file restores on a
-server, which is how a collection moves off the phone (`routes/backup.js`). The
+server, which is how a collection moves off the phone (`routes/backup.js`).
+
+The phone's own backup (Android Auto Backup, iCloud) takes the database along
+when it is turned on in the system settings. Android stops at **25 MB** per app and
+then backs up nothing new, without saying so; iCloud has no such limit. The database
+also holds the card data and prices it has looked up, so it can outgrow that. The
+backup screen says when the last backup file was saved, and on Android warns once
+the database is over 25 MB (`src/device/DeviceBackupNote.jsx`). The demo's database
+is left out of the Android backup.
+
+The
 CSV/JSON exports remain for spreadsheets and other apps. Files for the share sheet
 are written to the app's cache in slices (`src/utils/saveFile.js`) and deleted
 afterwards; the next export clears anything an interrupted one left.
@@ -249,9 +269,10 @@ the normal test suites.
 
 ## Local build
 
-Node 22.12 or later and npm 10 or later (Vite 8 and the Capacitor CLI refuse
-anything older); Node 24 is what CI and the release builds use. Android Studio for
-Android, Xcode on macOS for iOS.
+Node 24 or later (the Capacitor CLI refuses anything older). Android needs JDK 21
+and Android Studio; iOS needs macOS with Xcode 27. The apps run on Android 8 (API 26)
+and iOS 16, or later. `targetSdkVersion` stays at 36 until the app asks for Android 17's
+local network permission (`frontend/android/variables.gradle`).
 
 ```bash
 cd frontend

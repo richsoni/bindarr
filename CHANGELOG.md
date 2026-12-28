@@ -7,16 +7,92 @@ release also carries fuller notes on its
 ## [Unreleased]
 
 ### Added
-- **A timer for Auto-add** in the scanner, off until you set it under **Camera**. Once a card lies still, it counts down up to 5 seconds, set in quarter-second steps, with a rising tone, then clicks and scans the card. Take the card away to cancel.
 - **Export eBay drafts**: select cards and make a file for eBay's bulk upload, with titles, prices and descriptions filled in.
-- **An open set has the filters of the Cards page**: words, rarity, type, cost, price and the search syntax. **Gray out missing** can be turned off to see every card in color.
+
+## [2.2.0] - 2026-12-27
+
+### Added
+- **Marvel Champions.** Turn it on under **Settings → Games**: the core set and every hero, scenario and campaign pack, with cards and pictures from [MarvelCDB](https://marvelcdb.com). Storage, lists, trades and sets work as in any other game. There are no market prices and no camera scanning.
+- **Add whole packs.** A Marvel Champions pack always holds the same cards, so tick the packs you have under **+ Add → Whole packs** and every card goes in, as many times as it's in the pack. They can go into a new box each, one binder or box, or Unsorted. Undo takes it all back.
+- **Marvel Champions decks** are checked against the game's rules: one hero with all of their cards, the aspects, copy limits and 40 to 50 cards. You can paste a list copied from MarvelCDB, hero included.
+- **Riftbound is in the mobile apps**, with or without a server. Until now only the web version had it.
+- **[Terms of service](TERMS.md)** for the apps, the server, the website and the demo.
 
 ### Changed
-- **Every message can be closed**, not only the ones that say something went wrong. Thanks [@nunezruj88](https://github.com/nunezruj88) ([#245](https://github.com/thenotoriousJeremy/bindarr/pull/245)).
+- **The Add button for selected cards is no longer red**, in the search and in sets. It looked like Delete.
+- **Custom cards don't show $0.00.** Nobody prices them, so they show a value once you set one.
+- **Riftbound decks have no Draw a hand.** It dealt seven cards and set six prize cards aside, and Riftbound has no prize cards.
 
 ### Fixed
+- **Draw a hand follows each game's own rules.** It always drew seven cards and, outside Magic, set six prize cards aside, which only Pokémon has. The hand now has the size the game says. One Piece sets life cards aside, Digimon security cards and Gundam shields. Leaders, heroes, equipment and the Extra Deck are never in the hand.
+- **Draw a hand leaves the commander out** in Magic's Commander and Brawl.
+- **A smaller hand is only offered in Magic.** In the other games a new hand has as many cards as the first.
+- **Home shows the sets you're working on when you've finished four or more.** The finished ones took their place.
+- **After you add a precon on a phone, the message with Undo is in sight.** The page stayed scrolled down.
+- **Sideways cards are shown whole**, lying on their side, in the search, in sets and in a deck's pictures. Riftbound's battlefields were cut to their middle there.
+- **A Riftbound card opened from its set shows its text and numbers**, also when you don't have it.
+- The details of a card you don't have no longer end in a stray 0.
+- An exported CSV leaves the rarity empty for a card that has none. It said Common.
+- On Android without a server, the feed said it couldn't load somebody's posts when they had nothing new.
+- On a phone without a server, the scanner left out some of your games if you opened it right after starting the app.
+
+## [2.1.1] - 2026-12-26
+
+### Fixed
+- **The iPhone app is on TestFlight again.** Apple refused the 2.1.0 build. Nothing else is different from 2.1.0.
+
+## [2.1.0] - 2026-12-26
+
+### Added
+- **A sale, gift or trade keeps a record of each card that left**: its notes, tags and the sealed product it was opened from, also after the trash is emptied. Nothing shows it yet; it's in your account backup.
+- **Not wishlisted** in an open set shows the cards you neither have nor have on a wishlist. With **Any version counts**, another number of the same card counts too. Thanks [@ragingivy](https://github.com/ragingivy) ([#256](https://github.com/thenotoriousJeremy/bindarr/pull/256)).
+- **Open a box in the scanner.** Enter what it cost, or pick a sealed one you have, and scan. The price is split over the cards, more for the dearer ones ([#255](https://github.com/thenotoriousJeremy/bindarr/issues/255)).
+- **Plan cards into the empty pockets of a binder arranged by hand.** Press a pocket and pick a card from your wishlists; it shows greyed out, and the binder shows what the cards still to buy would cost. Filing keeps the pocket free and puts your copy there when you put it away in that binder ([#257](https://github.com/thenotoriousJeremy/bindarr/issues/257)).
+- **Scanning custom cards.** An admin can build a catalog of your custom cards under **Admin → Scan catalogs**, and the camera scanner then knows them by their pictures. It's built from what's on your server, so nothing is downloaded. Thanks [@mooonbooot](https://github.com/mooonbooot) ([#241](https://github.com/thenotoriousJeremy/bindarr/issues/241)).
+- **A timer for Auto-add** in the scanner, off until you set it under **Camera**. Once a card lies still, it counts down up to 5 seconds, set in quarter-second steps, with a rising tone, then clicks and scans the card. Take the card away to cancel.
+- **An open set has the filters of the Cards page**: words, rarity, type, cost, price and the search syntax. **Gray out missing** can be turned off to see every card in color.
+- **A backup holds your binder art and the cards of decks you've taken out.** Restoring one used to lose both. A backup carries up to 48 MB of pictures.
+- **Adding a deck to your collection has Undo.**
+- **A card's history shows when it was put away or moved to another pocket.**
+- **The phone's screen stays on while you scan.**
+- **An app that keeps your cards on the phone shows the date of your last backup file.** On Android it also warns when your cards are too big for Google's own backup (25 MB).
+
+### Changed
+- **Cards scanned out of an opened product share its price by value**, no longer evenly. A price paid you typed stays, and cards you sold keep their share.
+- A catalog build reads a card's added picture (one uploaded on your server) before the card database's, the same one the app shows.
+- **Every message can be closed**, not only the ones that say something went wrong. Thanks [@nunezruj88](https://github.com/nunezruj88) ([#245](https://github.com/thenotoriousJeremy/bindarr/pull/245)).
+- **Pasting a list into a deck adds to it.** **Use the list's counts instead of adding** replaces the counts, as before. Only exact names match, and the cards you don't have are listed as **Missing**.
+- **Changing or resetting a password removes the user's API key.** Create a new one for whatever used it.
+- **Restoring a backup empties the trash.** An older **Undo** would have added its cards a second time.
+- **Home and Cards are faster with many cards.** With 20,000, Home for all games takes about 1 second, before 4 to 5, and restoring a backup about 5 seconds, before 90.
+- **Back asks before it closes a form you've typed in.**
+- An exported CSV has a **Page Number**, and an import into a new or empty binder or box puts each card back in its page and pocket.
+- **The phone apps need Android 8 or iOS 16, or later.** Before, Android 7 and iOS 15 were enough.
+- The server keeps up to 64 MB of its database in memory. Set `SQLITE_CACHE_MB` lower on a small one.
+
+### Fixed
+- **A deck takes cards from its own deck box first** ([#259](https://github.com/thenotoriousJeremy/bindarr/issues/259)). Two decks sharing cards, such as two precons, sent you to the newer deck's box. A box is a deck's own when its name holds the deck's name; other decks' boxes are now the last place looked.
+- **"Quantity, high → low" sorts your cards by how many copies you have**, on a shared collection too. It didn't change the order before. Thanks [@richsoni](https://github.com/richsoni) ([#254](https://github.com/thenotoriousJeremy/bindarr/pull/254)).
+- **A binder's fixed pockets and filing rules offer Pokémon sets in every language**, not only the English ones. Thanks [@ragingivy](https://github.com/ragingivy) ([#258](https://github.com/thenotoriousJeremy/bindarr/pull/258)).
 - **Pokémon cards you don't own have their rarity and type**, also the Japanese ones and the ones only TCGplayer lists. Many had only a name and a number until you added them, so filters missed them. TCGplayer doesn't give the type of its Japanese cards.
 - **A card whose rarity isn't known no longer turns into a Common** when you add it. **None** means no rarity is printed on the card.
+- **The server could get stuck and lose what you saved.** After a big change, such as deleting 2,000 cards, saves could look fine and be gone at the next restart. Its log said `cannot start a transaction within a transaction`.
+- **Adding, editing and deleting cards works over plain `http`**, at an address such as `http://192.168.1.10`. It has been broken since 2.0.0. The copy buttons work there too.
+- **English Pokémon cards that share a number with another version get TCGplayer prices again.** They kept the price from the day you added them, so your totals may change.
+- **Magic and Lorcana cards keep their price when Scryfall or Lorcast has none that day.** A search could set it to 0. A card also no longer takes the price of its foil when only the foil has one.
+- **Scanning in one set can find all of its cards**, also the ones this server hasn't seen yet.
+- **Undo after moving several copies with the edit form puts all of them back.** Some stayed behind.
+- **A shared collection converts currencies before it adds them up**, and says which game each card is from.
+- **A box you post shows friends only the games you share.** Post a box again to update an older one.
+- **A trade is only agreed once you agree to it.** A friend's changed server could say you had.
+- Lowering a count keeps the copy a deck has out, and a deck lets go of a copy you change to another printing.
+- Wishlist alerts work for games with TCGplayer prices only, and a graded price is for the right card number.
+- Cards you get in a trade keep their condition and finish.
+- Number boxes let you clear them and type.
+- Server settings can't be saved before they've loaded. The defaults could replace yours.
+- Offline, a set counts the cards you've added or deleted, and changes also wait when a proxy says the server is down.
+- The pockets of a binder open with the keyboard, and more fields have a name for screen readers.
+- Pages move less while they load, Sets most of all.
 
 ## [2.0.2] - 2026-12-24
 

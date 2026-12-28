@@ -7,6 +7,7 @@ import { useT } from '../../utils/i18n';
 import { usePhone } from '../../utils/useMediaQuery';
 import { isSideboard, offersSideboard, supportsAnyPrinting } from '../../utils/deckRules';
 import { copiesIn, inOwnBox } from '../../utils/deckView';
+import { hasOpening } from '../../utils/openingHand';
 import { missingCopies } from './deckHelpers';
 
 // The open deck: what it is and what can be done with it, the finder, the cards
@@ -15,7 +16,7 @@ export default function DeckPage({
   deck, place, game, rules, onBack, board, onBoard, view, locations, saving, busy, blocked, inDeck,
   onPut, onQty, onMove, onCommander, onPreview, onWant, onHand, onCopy, onTake, onDialog, onDuplicate, onDelete, onAnyPrinting, showToast,
 }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const phone = usePhone();
   const out = !!deck.checked_out;
   const main = deck.cards.filter(c => !isSideboard(c));
@@ -64,12 +65,12 @@ export default function DeckPage({
           {deck.description && <p className="deck-description">{deck.description}</p>}
           {out && (
             <p className="deck-out-since">
-              <DoorOpen size={15} aria-hidden="true" /> {deck.checked_out_at ? t('deck.status.outSince', { date: new Date(deck.checked_out_at).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) }) : t('deck.status.out')}
+              <DoorOpen size={15} aria-hidden="true" /> {deck.checked_out_at ? t('deck.status.outSince', { date: new Date(deck.checked_out_at).toLocaleDateString(locale, { month: 'long', day: 'numeric' }) }) : t('deck.status.out')}
             </p>
           )}
         </div>
         <div className="cards-tools">
-          <button type="button" className="btn btn-secondary" onClick={onHand} aria-label={t('deck.drawHand')}><Shuffle size={16} aria-hidden="true" /><span className="decks-wide">{t('deck.drawHand')}</span></button>
+          {hasOpening(game) && <button type="button" className="btn btn-secondary" onClick={onHand} aria-label={t('deck.drawHand')}><Shuffle size={16} aria-hidden="true" /><span className="decks-wide">{t('deck.drawHand')}</span></button>}
           <button type="button" className="btn btn-secondary decks-wide" onClick={onCopy}><Copy size={16} aria-hidden="true" /> {t('cards.export')}</button>
           <button type="button" className="btn btn-secondary decks-wide" onClick={onTake} disabled={busy}><DoorOpen size={16} aria-hidden="true" /> {takeLabel}</button>
           <MenuButton label={t('deck.more')} buttonClassName="btn btn-secondary btn-icon-only" menuClassName="kebab-dropdown deck-menu" groups={groups}>
