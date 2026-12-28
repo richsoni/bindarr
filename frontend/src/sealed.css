@@ -139,6 +139,10 @@
 .sealed-table .home-up { color: var(--accent-green); }
 .sealed-table .home-down { color: var(--accent-red); }
 
+.sealed-gains td small {
+  display: block;
+}
+
 .sealed-page small {
   color: var(--text-secondary);
   font-size: 0.83rem;

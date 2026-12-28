@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { LayoutGrid, List, ListFilter, MousePointerClick, PackageOpen, Package, Plus, X } from 'lucide-react';
+import { LayoutGrid, List, ListFilter, MousePointerClick, PackageOpen, Package, Plus, TrendingUp, X } from 'lucide-react';
 import ProductPicture from './ProductPicture';
+import SealedGains from './SealedGains';
 import EmptyState from '../EmptyState';
 import MultiSelectDropdown from '../MultiSelectDropdown';
 import Price from '../Price';
@@ -27,6 +28,7 @@ export default function SealedOverview({ purchases, loading, game, elsewhere, fi
   const { fx, currency } = useFx();
   const [view, setView] = useState(savedView);
   const [panel, setPanel] = useState(false);
+  const [gains, setGains] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState(() => new Set());
   const [saving, setSaving] = useState(false);
@@ -105,11 +107,14 @@ export default function SealedOverview({ purchases, loading, game, elsewhere, fi
       <div className="cards-tools">
         {(purchases.length > 0 || showClaimed) && (
           <>
+            <button type="button" className="finder-chip" aria-pressed={gains} aria-label={t('sealed.gains')} onClick={() => { setGains(!gains); stopSelecting(); }}>
+              <TrendingUp size={16} aria-hidden="true" /> <span className="sealed-wide">{t('sealed.gains')}</span>
+            </button>
             <button type="button" className="finder-chip" aria-expanded={panel} aria-label={active ? t('sealed.filterN', { count: active }) : t('find.filter')} onClick={() => setPanel(!panel)}>
               <ListFilter size={16} aria-hidden="true" /> <span className="sealed-wide">{active ? t('sealed.filterN', { count: active }) : t('find.filter')}</span>
               {active > 0 && <span className="sealed-phone">{active}</span>}
             </button>
-            <button type="button" className="finder-chip" aria-pressed={selecting} title={t('collection.selectHint')} aria-label={t(selecting ? 'common.done' : 'collection.select')} onClick={() => (selecting ? stopSelecting() : setSelecting(true))}>
+            <button type="button" className="finder-chip" aria-pressed={selecting} title={t('collection.selectHint')} aria-label={t(selecting ? 'common.done' : 'collection.select')} onClick={() => { setGains(false); if (selecting) stopSelecting(); else setSelecting(true); }}>
               <MousePointerClick size={16} aria-hidden="true" /> <span className="sealed-wide">{t(selecting ? 'common.done' : 'collection.select')}</span>
             </button>
           </>
@@ -183,7 +188,8 @@ export default function SealedOverview({ purchases, loading, game, elsewhere, fi
       )}
 
       {!list.length && <p className="home-note">{t('sealed.noFilterMatches')}</p>}
-      {list.length > 0 && view === 'pictures' && (
+      {list.length > 0 && gains && <SealedGains purchases={list} about={about} onOpen={onOpen} />}
+      {list.length > 0 && !gains && view === 'pictures' && (
         <ul className="sealed-tiles">
           {list.map((p) => {
             const { now } = nowAndGain(p, currency, fx);
@@ -201,7 +207,7 @@ export default function SealedOverview({ purchases, loading, game, elsewhere, fi
           })}
         </ul>
       )}
-      {list.length > 0 && view === 'table' && (
+      {list.length > 0 && !gains && view === 'table' && (
         <div className="glass-panel sealed-table-box">
           <table className="sealed-table">
             <thead>

@@ -64,6 +64,29 @@ export function openedWorth(values, unitPrice, currency, fx) {
   return { worth, gain };
 }
 
+// What a purchase has made, in the display currency: `row` is the server's
+// { paid, sold, proceeds, left, left_value, sealed }. `realized` is the
+// sales against the whole price paid, `potential` the same with what is left sold too. `worth` is the cards and sealed
+// units left, null when a unit has no value or a currency has no rate.
+export function gainsOf(row, purchase, currency, fx) {
+  const values = [...row.left_value];
+  if (row.sealed > 0 && purchase.market_value != null) {
+    values.push({ amount: Number(purchase.market_value) * row.sealed, currency: marketValueCurrency(purchase, currency) });
+  }
+  const left = totalPrices(values, currency, fx);
+  const known = (!row.sealed || purchase.market_value != null) && (!values.length || left.currency === currency);
+  const worth = known ? left.total ?? 0 : null;
+  const realized = row.paid == null ? null : Math.round((row.proceeds - row.paid) * 100) / 100;
+  const potential = worth == null || realized == null ? null : Math.round((realized + worth) * 100) / 100;
+  return { paid: row.paid, sold: row.sold, proceeds: row.proceeds, left: row.left + row.sealed, worth, realized, potential };
+}
+
+// The rows added up. A figure one row doesn't know, the total doesn't either.
+export function gainsTotal(rows) {
+  const sum = (key) => (rows.some(row => row[key] == null) ? null : Math.round(rows.reduce((total, row) => total + row[key], 0) * 100) / 100);
+  return Object.fromEntries(['paid', 'sold', 'proceeds', 'left', 'worth', 'realized', 'potential'].map(key => [key, sum(key)]));
+}
+
 export const canOpen = (unit) => !!unit.can_toggle && !unit.opened_at;
 
 // The one "Open one" opens: one claimed already before one still open to anybody.

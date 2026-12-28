@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NO_FILTERS, dayText, filterPurchases, nowAndGain, openedWorth, sealedTotals, unitToOpen, isMine } from './sealedView.js';
+import { NO_FILTERS, dayText, filterPurchases, gainsOf, gainsTotal, nowAndGain, openedWorth, sealedTotals, unitToOpen, isMine } from './sealedView.js';
 import { unlinkedCopies } from './openingUnit.js';
 
 const fx = { base: 'EUR', date: '2026-12-01', rates: { USD: 1.25 } };
@@ -77,3 +77,19 @@ test('a unit is yours when you claimed it, or bought it and nobody has', () => {
   assert.equal(isMine({ claimed_by_user_id: 2, claimed_by_me: 1 }, { is_owner: 0 }), true);
 });
 
+
+test('what a product has made is its sales and what is left, less what was paid', () => {
+  const row = { paid: 100, sold: 2, proceeds: 19.3, left: 4, left_value: [{ currency: 'USD', amount: 9 }], sealed: 1 };
+  const priced = { market_value: 80, market_value_source: 'manual' };
+  assert.deepEqual(gainsOf(row, priced, 'USD', null), { paid: 100, sold: 2, proceeds: 19.3, left: 5, worth: 89, realized: -80.7, potential: 8.3 });
+  // A sealed unit with no value, or cards in a currency with no rate, leave it unknown.
+  assert.equal(gainsOf(row, { market_value: null }, 'USD', null).potential, null);
+  assert.equal(gainsOf(row, { market_value: null }, 'USD', null).realized, -80.7);
+  assert.equal(gainsOf({ ...row, sealed: 0 }, priced, 'EUR', null).worth, null);
+  // Everything sold: nothing left is worth nothing, not unknown.
+  const gone = gainsOf({ ...row, left: 0, left_value: [], sealed: 0 }, priced, 'USD', null);
+  assert.equal(gone.worth, 0);
+  assert.equal(gone.potential, -80.7);
+  assert.equal(gainsTotal([gone, gone]).potential, -161.4);
+  assert.equal(gainsTotal([gone, { ...gone, potential: null }]).potential, null);
+});

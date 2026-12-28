@@ -11,6 +11,7 @@ const {
   getVisibleUnit,
   getOwnedUnit,
 } = require('../utils/sealedOwnership');
+const { sealedGains } = require('../utils/sealedGains');
 const { attachSealedProvenance } = require('../utils/transferAssets');
 const { route, Refusal } = require('../utils/route');
 const { resolveCardPrice, copyValue, valuationOf } = require('../utils/priceHelpers');
@@ -1035,6 +1036,11 @@ router.get('/sealed/stats', route("Couldn't load the sealed numbers", async (req
     sealedValue: sealedVsOpened?.sealed_value || 0,
     openedValue: sealedVsOpened?.opened_value || 0,
   });
+}));
+
+// What each purchase has made so far: paid, sold for, and what is left of it.
+router.get('/sealed/gains', route("Couldn't load the gains", async (req, res) => {
+  res.json({ gains: await sealedGains(req.user) });
 }));
 
 // Does this product already have a saved recipe? Used by the purchase form to

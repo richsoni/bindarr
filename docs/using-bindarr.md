@@ -258,7 +258,7 @@ Imported lists keep their sideboard. Bindarr reads `Sideboard`, `//SIDEBOARD`, `
 
 ## Sealed product
 
-**Sealed** tracks every unit you buy, so opening one box doesn't mark the other as opened. The list shows how many are still sealed, what you paid, the value of one and the difference. **Filter** searches it and switches between table and pictures. **Select** changes several at once.
+**Sealed** tracks every unit you buy, so opening one box doesn't mark the other as opened. The list shows how many are still sealed, what you paid, the value of one and the difference. **Gains** shows what you paid for each product, what you sold out of it and the value of what's left. **Realized** is what you sold minus what you paid for the whole product. **Potential** adds the value of what's left. Fees and shipping aren't counted. **Filter** searches it and switches between table and pictures. **Select** changes several at once.
 
 - **Open one** adds the cards if the product has a list of contents. Otherwise it opens the scanner, and the cards you scan are linked to that box, with its price split across them, until you choose **Stop** or leave the scanner. **Add cards you pulled** does the same for cards you already have, splitting the price evenly or by value.
 - **Open a box** in the scanner does this without leaving it: enter what a new box cost, or pick a sealed one you have, then scan. The cards scanned before aren't part of it.
