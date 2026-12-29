@@ -1239,6 +1239,7 @@
   "panel.yours.one": "Your copy",
   "panel.yours.other": "Your {count} copies",
   "panel.paid": "Paid",
+  "panel.ebayFloor": "eBay breakeven floor",
   "panel.unsaid": "Not set",
   "panel.each": "{price} each",
   "panel.gain.one": "Gain",

@@ -235,6 +235,7 @@
   "panel.notListed": "TCGplayer와 Cardmarket에 없어요",
   "panel.yours.other": "내 카드 {count}장",
   "panel.paid": "구매가",
+  "panel.ebayFloor": "eBay 손익분기 최저가",
   "panel.unsaid": "미입력",
   "panel.each": "장당 {price}",
   "panel.gain.other": "{count}장 이익",

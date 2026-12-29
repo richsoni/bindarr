@@ -260,6 +260,7 @@
   "panel.yours.one": "Dein Exemplar",
   "panel.yours.other": "Deine {count} Exemplare",
   "panel.paid": "Bezahlt",
+  "panel.ebayFloor": "eBay-Mindestpreis ohne Verlust",
   "panel.unsaid": "Nicht angegeben",
   "panel.each": "je {price}",
   "panel.gain.one": "Gewinn",

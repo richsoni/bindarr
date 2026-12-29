@@ -285,6 +285,7 @@
   "panel.yours.many": "Tus {count} copias",
   "panel.yours.other": "Tus {count} copias",
   "panel.paid": "Pagado",
+  "panel.ebayFloor": "Precio mínimo en eBay sin pérdida",
   "panel.unsaid": "Sin indicar",
   "panel.each": "{price} cada una",
   "panel.gain.one": "Ganancia",

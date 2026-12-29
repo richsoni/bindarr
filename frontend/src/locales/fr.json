@@ -285,6 +285,7 @@
   "panel.yours.many": "Tes {count} exemplaires",
   "panel.yours.other": "Tes {count} exemplaires",
   "panel.paid": "Payé",
+  "panel.ebayFloor": "Prix plancher eBay sans perte",
   "panel.unsaid": "Non renseigné",
   "panel.each": "{price} l'unité",
   "panel.gain.one": "Gain",

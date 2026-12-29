@@ -235,6 +235,7 @@
   "panel.notListed": "TCGplayer 和 Cardmarket 上都没找到",
   "panel.yours.other": "你的 {count} 张",
   "panel.paid": "购买价",
+  "panel.ebayFloor": "eBay 保本最低价",
   "panel.unsaid": "未填",
   "panel.each": "每张 {price}",
   "panel.gain.other": "{count} 张的收益",

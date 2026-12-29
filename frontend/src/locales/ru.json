@@ -310,6 +310,7 @@
   "panel.yours.many": "Ваши копии: {count}",
   "panel.yours.other": "Ваши копии: {count}",
   "panel.paid": "Заплачено",
+  "panel.ebayFloor": "Мин. цена на eBay без убытка",
   "panel.unsaid": "Не указано",
   "panel.each": "{price} за штуку",
   "panel.gain.one": "Прибыль по копиям: {count}",

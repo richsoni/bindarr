@@ -1,6 +1,7 @@
 import { Suspense, useState } from 'react';
 import { lazyWithReload } from '../../utils/lazyWithReload';
 import { conditionLabel } from '../../utils/cardOptions';
+import { ebayFloor } from '../../utils/ebayFloor';
 import { priceText } from '../../utils/formatPrice';
 import { gameOfCard, showsWorth } from '../../utils/games';
 import { notListed, priceSource } from '../../utils/marketplaceLinks';
@@ -43,6 +44,11 @@ export default function CardPrices({ card, price, rows }) {
   const same = Math.abs(gain) < 0.005;
   const alike = paid.every(row => Number(row.purchase_price) === Number(paid[0].purchase_price));
 
+  // What one has to sell for on eBay to get back what was paid; from the cheapest copy to
+  // the dearest. eBay's fees are in dollars.
+  const floors = currency === 'USD' ? paid.map(row => ebayFloor(row.purchase_price)) : [];
+  const [low, high] = [Math.min(...floors), Math.max(...floors)];
+
   // Why a copy is worth something else than the card. Every source quotes a Near Mint card
   // that nobody graded; for others there is the value set on the copy, or the owner's
   // discount by condition, or the price stands and this says what it is for.
@@ -80,6 +86,9 @@ export default function CardPrices({ card, price, rows }) {
         )}
         {owned.length > 0 && (
           <div><dt>{t('panel.paid')}</dt><dd>{!paid.length ? t('panel.unsaid') : alike && paid.length > 1 ? t('panel.each', { price: priceText(paid[0].purchase_price) }) : priceText(paidSum)}</dd></div>
+        )}
+        {floors.length > 0 && (
+          <div><dt>{t('panel.ebayFloor')}</dt><dd>{low === high ? priceText(low) : t('find.between', { from: priceText(low), to: priceText(high) })}</dd></div>
         )}
         {paid.length > 0 && (
           <div><dt>{t('panel.gain', { count: paid.length })}</dt><dd className={same ? undefined : gain < 0 ? 'home-down' : 'home-up'}>{same ? '' : gain < 0 ? '−' : '+'}{priceText(Math.abs(gain), currency)}</dd></div>
