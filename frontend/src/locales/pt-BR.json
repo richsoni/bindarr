@@ -286,6 +286,7 @@
   "panel.yours.other": "Suas {count} cópias",
   "panel.paid": "Pago",
   "panel.ebayFloor": "Preço mínimo no eBay sem prejuízo",
+  "panel.ebayGap": "No eBay, um preço entre {low} e {high} rende menos que {low}, por causa do frete",
   "panel.unsaid": "Não informado",
   "panel.each": "{price} cada",
   "panel.gain.one": "Ganho",

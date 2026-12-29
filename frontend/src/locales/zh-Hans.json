@@ -236,6 +236,7 @@
   "panel.yours.other": "你的 {count} 张",
   "panel.paid": "购买价",
   "panel.ebayFloor": "eBay 保本最低价",
+  "panel.ebayGap": "在 eBay 上，由于邮费，定价在 {low} 到 {high} 之间比 {low} 到手更少",
   "panel.unsaid": "未填",
   "panel.each": "每张 {price}",
   "panel.gain.other": "{count} 张的收益",

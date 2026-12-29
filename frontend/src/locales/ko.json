@@ -236,6 +236,7 @@
   "panel.yours.other": "내 카드 {count}장",
   "panel.paid": "구매가",
   "panel.ebayFloor": "eBay 손익분기 최저가",
+  "panel.ebayGap": "eBay에서는 배송비 때문에 {low}~{high} 사이 가격이 {low}일 때보다 남는 금액이 적습니다",
   "panel.unsaid": "미입력",
   "panel.each": "장당 {price}",
   "panel.gain.other": "{count}장 이익",

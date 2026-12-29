@@ -236,6 +236,7 @@
   "panel.yours.other": "所持 {count} 枚",
   "panel.paid": "購入価格",
   "panel.ebayFloor": "eBay 損益分岐価格",
+  "panel.ebayGap": "eBayでは、送料の関係で{low}〜{high}の間の価格にすると{low}のときより手取りが少なくなります",
   "panel.unsaid": "未設定",
   "panel.each": "1 枚 {price}",
   "panel.gain.other": "{count} 枚の損益",

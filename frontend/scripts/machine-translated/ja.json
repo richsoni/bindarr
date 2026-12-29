@@ -3044,5 +3044,6 @@
   "collection.sort.moved-desc": "e9410ae1:26e8a540",
   "collection.sort.moved-asc": "043965f9:ea322cb4",
   "filters.moved": "88eb1356:6700dee0",
-  "panel.ebayFloor": "eed17abb:d5a265e7"
+  "panel.ebayFloor": "eed17abb:d5a265e7",
+  "panel.ebayGap": "72292b19:39ffb8e9"
 }

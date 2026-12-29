@@ -261,6 +261,7 @@
   "panel.yours.other": "Deine {count} Exemplare",
   "panel.paid": "Bezahlt",
   "panel.ebayFloor": "eBay-Mindestpreis ohne Verlust",
+  "panel.ebayGap": "Bei eBay bleibt dir bei einem Preis zwischen {low} und {high} wegen des Portos weniger als bei {low}",
   "panel.unsaid": "Nicht angegeben",
   "panel.each": "je {price}",
   "panel.gain.one": "Gewinn",

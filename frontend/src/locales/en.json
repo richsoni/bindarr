@@ -1240,6 +1240,7 @@
   "panel.yours.other": "Your {count} copies",
   "panel.paid": "Paid",
   "panel.ebayFloor": "eBay breakeven floor",
+  "panel.ebayGap": "On eBay, a price between {low} and {high} leaves you less than {low} does, because of postage",
   "panel.unsaid": "Not set",
   "panel.each": "{price} each",
   "panel.gain.one": "Gain",

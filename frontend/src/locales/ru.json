@@ -311,6 +311,7 @@
   "panel.yours.other": "Ваши копии: {count}",
   "panel.paid": "Заплачено",
   "panel.ebayFloor": "Мин. цена на eBay без убытка",
+  "panel.ebayGap": "На eBay при цене между {low} и {high} остаётся меньше, чем при {low}, из-за почтовых расходов",
   "panel.unsaid": "Не указано",
   "panel.each": "{price} за штуку",
   "panel.gain.one": "Прибыль по копиям: {count}",

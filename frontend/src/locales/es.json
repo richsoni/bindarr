@@ -286,6 +286,7 @@
   "panel.yours.other": "Tus {count} copias",
   "panel.paid": "Pagado",
   "panel.ebayFloor": "Precio mínimo en eBay sin pérdida",
+  "panel.ebayGap": "En eBay, un precio entre {low} y {high} te deja menos que {low}, por el franqueo",
   "panel.unsaid": "Sin indicar",
   "panel.each": "{price} cada una",
   "panel.gain.one": "Ganancia",

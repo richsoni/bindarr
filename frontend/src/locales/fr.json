@@ -286,6 +286,7 @@
   "panel.yours.other": "Tes {count} exemplaires",
   "panel.paid": "Payé",
   "panel.ebayFloor": "Prix plancher eBay sans perte",
+  "panel.ebayGap": "Sur eBay, un prix entre {low} et {high} te rapporte moins que {low}, à cause des frais d'envoi",
   "panel.unsaid": "Non renseigné",
   "panel.each": "{price} l'unité",
   "panel.gain.one": "Gain",

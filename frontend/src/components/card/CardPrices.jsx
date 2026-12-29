@@ -1,7 +1,7 @@
 import { Suspense, useState } from 'react';
 import { lazyWithReload } from '../../utils/lazyWithReload';
 import { conditionLabel } from '../../utils/cardOptions';
-import { ebayFloor } from '../../utils/ebayFloor';
+import { EBAY_GAP, ebayFloor, inEbayGap } from '../../utils/ebayFloor';
 import { priceText } from '../../utils/formatPrice';
 import { gameOfCard, showsWorth } from '../../utils/games';
 import { notListed, priceSource } from '../../utils/marketplaceLinks';
@@ -48,6 +48,7 @@ export default function CardPrices({ card, price, rows }) {
   // the dearest. eBay's fees are in dollars.
   const floors = currency === 'USD' ? paid.map(row => ebayFloor(row.purchase_price)) : [];
   const [low, high] = [Math.min(...floors), Math.max(...floors)];
+  const inGap = currency === 'USD' && owned.some(row => inEbayGap(show(Number(row.price_trend) || 0, row.price_currency).amount));
 
   // Why a copy is worth something else than the card. Every source quotes a Near Mint card
   // that nobody graded; for others there is the value set on the copy, or the owner's
@@ -94,6 +95,7 @@ export default function CardPrices({ card, price, rows }) {
           <div><dt>{t('panel.gain', { count: paid.length })}</dt><dd className={same ? undefined : gain < 0 ? 'home-down' : 'home-up'}>{same ? '' : gain < 0 ? '−' : '+'}{priceText(Math.abs(gain), currency)}</dd></div>
         )}
       </dl>
+      {inGap && <p className="add-hint">{t('panel.ebayGap', { low: priceText(EBAY_GAP[0]), high: priceText(EBAY_GAP[1]) })}</p>}
       {why && <p className="add-hint">{why}</p>}
       {!(price > 0) && notListed(card) && <p className="add-hint">{t('panel.notListed')}</p>}
     </>

@@ -3091,5 +3091,6 @@
   "collection.sort.moved-desc": "087e00d4:26e8a540",
   "collection.sort.moved-asc": "09a38113:ea322cb4",
   "filters.moved": "d80e1535:6700dee0",
-  "panel.ebayFloor": "7d4447cb:d5a265e7"
+  "panel.ebayFloor": "7d4447cb:d5a265e7",
+  "panel.ebayGap": "c4ac4e2a:39ffb8e9"
 }

@@ -113,6 +113,8 @@ test('a card\'s page: what it is and belongs to, and what was paid, but no marke
   const prices = (card, price) => plain(render(CardPrices, { card, price, rows: [card] }));
   assert.equal(prices(CAT, 0), 'Paid Not set');
   assert.match(prices(PIKACHU, 4.5), /30 days All time Market price \$4\.50 Paid \$2\.00 eBay breakeven floor \$3\.60/);
+  assert.doesNotMatch(prices(PIKACHU, 4.5), /On eBay/);
+  assert.match(prices({ ...PIKACHU, price_trend: 23 }, 23), /On eBay, a price between \$20\.00 and \$26\.10 leaves you less than \$20\.00 does/);
 
   const form = (card) => plain(render(CopyForm, { rows: [card], pool: [card.entry_id], copies: { busy: false }, onClose: noop, showToast: noop }));
   assert.doesNotMatch(form(CAT), /Graded|Finish/);
