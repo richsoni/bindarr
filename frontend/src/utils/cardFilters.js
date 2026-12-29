@@ -104,6 +104,7 @@ export function listFilters(t, { view, rows, places, tags, game, only }) {
     { id: 'price', group: 'money', label: t('find.price'), kind: 'range', type: 'money', min: 'minPriceFilter', max: 'maxPriceFilter' },
     { id: 'paid', group: 'money', label: t('card.purchasePrice'), kind: 'range', type: 'money', min: 'paidMin', max: 'paidMax' },
     { id: 'gain', group: 'money', label: t('filters.gain'), kind: 'range', type: 'money', min: 'gainMin', max: 'gainMax' },
+    { id: 'moved', group: 'money', label: t('filters.moved'), kind: 'range', type: 'money', min: 'movedMin', max: 'movedMax' },
     { id: 'added', group: 'money', label: t('sort.by.added_at'), kind: 'range', type: 'date', min: 'addedFrom', max: 'addedTo' },
 
     // How they are drawn: neither a filter nor cleared with them.
@@ -142,7 +143,7 @@ export function setTo(t, filter, view) {
 // A chip for everything that is on. A price needs no more words; what was paid does.
 export const chipsOf = (t, filters, view) => filters.flatMap(filter => setTo(t, filter, view).map(one => ({
   ...one, id: `${filter.id}|${one.label}`, of: filter.label,
-  text: ['paid', 'gain', 'added'].includes(filter.id) ? `${filter.label}: ${one.label}` : one.label,
+  text: ['paid', 'gain', 'moved', 'added'].includes(filter.id) ? `${filter.label}: ${one.label}` : one.label,
 })));
 
 export const plain = (text) => String(text).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();

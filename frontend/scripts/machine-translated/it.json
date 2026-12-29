@@ -3585,5 +3585,8 @@
   "loc.resortedOut.one": "eb7ec66d:73891918",
   "loc.resortedOut.many": "ed584474:e4926028",
   "loc.resortedOut.other": "ed584474:e4926028",
-  "sealed.costLeft": "6bc4dd61:44b6421e"
+  "sealed.costLeft": "6bc4dd61:44b6421e",
+  "collection.sort.moved-desc": "5f4a89e9:26e8a540",
+  "collection.sort.moved-asc": "f15477d2:ea322cb4",
+  "filters.moved": "65f7df47:6700dee0"
 }

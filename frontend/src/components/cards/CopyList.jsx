@@ -9,7 +9,7 @@ import CopyBar from './CopyBar';
 import FilterList, { FilterChips } from './FilterList';
 import ClassicFilters from './ClassicFilters';
 import { CollectionRow, CollectionTile } from './CopyTile';
-import { SORT_KEYS, copiesIn, describeCopies, filterCopies, filtersOn, inScope, sortCopies, stackOptionsOf } from '../../utils/cardsView';
+import { SORT_KEYS, copiesIn, describeCopies, filterCopies, filtersOn, inScope, sortCopies, sortStacks, stackOptionsOf } from '../../utils/cardsView';
 import { cardKeys, focusCard } from '../../utils/cardKeys';
 import { spareCopyIds, stackCollectionRows } from '../../utils/stackTiles';
 import { chipsOf, listFilters } from '../../utils/cardFilters';
@@ -73,7 +73,7 @@ export default function CopyList({
     [here, all, view, syntax, namesReady, sets, stacks]
   );
   // A tile stands for all the copies in its stack.
-  const stacked = useMemo(() => (view.stackCards ? stackCollectionRows(rows, stacks) : rows), [rows, view.stackCards, stacks]);
+  const stacked = useMemo(() => (view.stackCards ? sortStacks(stackCollectionRows(rows, stacks), view.sortBy) : rows), [rows, view.stackCards, view.sortBy, stacks]);
   const tiles = useMemo(() => (view.viewMode === 'table' && view.tableSort ? sortRows(stacked, view.tableSort) : stacked), [stacked, view.viewMode, view.tableSort]);
 
   // Added up per currency and converted into the one shown; a euro and a dollar are never

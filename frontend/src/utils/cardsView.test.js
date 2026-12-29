@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DISPLAY, FILTERS, copiesIn, describeCopies, filterCopies, filtersOn, inScope, parseScope, readView, sameView, showsCopies, sortCopies, stackOptionsOf, viewToSave } from './cardsView.js';
+import { DISPLAY, FILTERS, copiesIn, describeCopies, filterCopies, filtersOn, inScope, parseScope, readView, sameView, showsCopies, sortCopies, sortStacks, stackOptionsOf, viewToSave } from './cardsView.js';
+import { stackCollectionRows } from './stackTiles.js';
 
 const copy = (entry_id, more) => ({ entry_id, card_id: `c${entry_id}`, name: `Card ${entry_id}`, game: 'pokemon', quantity: 1, condition: 'Near Mint', printing: 'Normal', language: 'English', added_at: `2026-12-0${entry_id} 10:00:00`, ...more });
 const ROWS = [
@@ -71,6 +72,39 @@ test('quantity orders by the copies each stack holds, each row being one copy', 
   const byFinish = sortCopies([...rows], 'qty-desc', [], { byPrinting: true }).map(r => r.entry_id);
   assert.deepEqual(byFinish.slice(0, 3).sort(), [2, 4, 6], 'the three Mews first');
   assert.deepEqual(byFinish.at(-1) === 1 || byFinish.at(-1) === 3, true, 'a stack of one last');
+});
+
+test('a stack goes by what its copies gained and cost on average, not by its best one', () => {
+  const rows = [
+    copy(1, { card_id: 'mew', name: 'Mew', price_trend: 10, purchase_price: 1 }),
+    copy(2, { card_id: 'mew', name: 'Mew', price_trend: 10, purchase_price: 15 }),
+    copy(3, { card_id: 'abra', name: 'Abra', price_trend: 9, purchase_price: 4 }),
+    copy(4, { card_id: 'pika', name: 'Pikachu', price_trend: 50 }),
+  ];
+  const names = (sortBy) => sortStacks(stackCollectionRows(sortCopies([...rows], sortBy, [])), sortBy).map(r => r.name);
+  assert.deepEqual(names('gain-desc'), ['Abra', 'Mew', 'Pikachu'], 'Mew: +9 and −5 is +2 each');
+  assert.deepEqual(names('gain-asc'), ['Mew', 'Abra', 'Pikachu'], 'no price paid is last both ways');
+  assert.deepEqual(names('paid-desc'), ['Mew', 'Abra', 'Pikachu']);
+  assert.deepEqual(names('paid-asc'), ['Abra', 'Mew', 'Pikachu']);
+  assert.deepEqual(names('name-asc'), ['Abra', 'Mew', 'Pikachu'], 'any other order is left as it is');
+});
+
+test('what a price did in 30 days filters and orders, whatever was paid', () => {
+  const rows = [
+    copy(1, { card_id: 'fab', name: 'Fabricate', price_trend: 12.49, purchase_price: 0, moved: 3.99 }),
+    copy(2, { card_id: 'fab', name: 'Fabricate', price_trend: 12.49, purchase_price: 0, moved: 3.99 }),
+    copy(3, { name: 'Ritual', moved: -0.65 }),
+    copy(4, { name: 'Same', moved: 0 }),
+    copy(5, { name: 'New', moved: null }),
+  ];
+  const kept = (change) => filterCopies(rows, readView(change)).map(r => r.entry_id);
+  assert.deepEqual(kept({ movedMin: '1' }), [1, 2]);
+  assert.deepEqual(kept({ movedMax: '-0.5' }), [3]);
+  assert.deepEqual(kept({ movedMin: '0' }), [1, 2, 4], 'one with no price recorded did not stay the same');
+  const names = (sortBy) => sortStacks(stackCollectionRows(sortCopies([...rows], sortBy, [])), sortBy).map(r => r.name);
+  assert.deepEqual(names('moved-desc'), ['Fabricate', 'Same', 'Ritual', 'New']);
+  assert.deepEqual(names('moved-asc'), ['Ritual', 'Same', 'Fabricate', 'New']);
+  assert.deepEqual(sortCopies([...rows], 'moved-desc', []).map(r => r.entry_id), [1, 2, 4, 3, 5]);
 });
 
 test('quantity keeps the copies of a card together when their counts tie', () => {

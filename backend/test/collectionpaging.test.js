@@ -36,6 +36,7 @@ function startApp() {
   app.use(express.json());
   app.use((req, res, next) => { req.user = { id: Number(req.headers['x-user-id']), role: 'member' }; next(); });
   app.use('/api', require('../src/routes/collection'));
+  app.use('/api', require('../src/routes/stats'));
   return new Promise(resolve => {
     server = http.createServer(app).listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${server.address().port}`));
   });
@@ -164,6 +165,21 @@ async function main() {
   const slimBytes = JSON.stringify(slim).length;
   assert.ok(slimBytes < fullBytes * 0.75, `slim rows are much smaller (${slimBytes} vs ${fullBytes} bytes)`);
   console.log(`PASS: fields=grid keeps the grid's columns and drops the rest (${slimBytes} vs ${fullBytes} bytes)`);
+
+  // --- 3b. What a price did in 30 days, the same on a row and on the card's panel. ---
+  const point = (id, price, ago) => db.run(`INSERT INTO price_history (card_id, price, currency, recorded_at) VALUES (?, ?, 'USD', datetime('now', ?))`, [id, price, ago]);
+  // 3 was the price when the 30 days began, though it was recorded before them.
+  await point('mtg-1', 3, '-40 days');
+  await point('mtg-1', 4, '-10 days');
+  await point('mtg-1', 5, '-1 days');
+  const moved = await (await get('/collection?fields=grid&game=mtg')).json();
+  assert.ok(moved.length > 0 && moved.every(r => r.moved === 2), 'from the price in force 30 days ago');
+  const line = (await (await get('/cards/mtg-1/price-history?range=30d')).json()).data;
+  assert.strictEqual(line.at(-1).price - line[0].price, 2, 'the panel says the same');
+  const unknown = await (await get('/collection?fields=grid&game=pokemon')).json();
+  assert.ok(unknown.every(r => r.moved === null), 'null, not 0, with no price recorded');
+  assert.ok(!('moved' in (await (await get('/collection?fields=storage')).json())[0]), 'only the grid asks');
+  console.log('PASS: a grid row says how far its price moved in 30 days, as the panel does');
 
   // --- 4. One full entry by id, for the popup; nobody else's. ---
   let res = await get('/collection/5');

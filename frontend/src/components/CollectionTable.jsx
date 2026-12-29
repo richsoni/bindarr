@@ -5,7 +5,7 @@ import { useT } from '../utils/i18n';
 import Price from './Price';
 import VirtualGrid from './VirtualGrid';
 import { CONDITIONS, conditionLabel, conditionShort, getPrintings, hasFinishes, printingLabel, getLanguageNamesForGame } from '../utils/cardOptions';
-import { COLUMNS, COLUMN_KEYS, eachPaid, eachGain, eachValue } from '../utils/collectionTable';
+import { COLUMNS, COLUMN_KEYS, eachPaid, eachGain, eachMoved, eachValue } from '../utils/collectionTable';
 import { priceText } from '../utils/formatPrice';
 import { formatCount } from '../utils/translate';
 import { readAmount } from '../utils/sale';
@@ -69,8 +69,11 @@ const TableRow = memo(function TableRow({ row, place, places, columns, open, sel
   const name = getCardDisplayName(row.name, row.language, row.printed_name);
   const quantity = Number(row.quantity) || 1;
   const paid = eachPaid(row);
-  const gain = eachGain(row);
-  const up = Math.round((gain || 0) * 100) / 100;
+  const change = (amount) => {
+    if (amount == null) return '–';
+    const up = Math.round(amount * 100) / 100;
+    return <span className={up < 0 ? 'home-down' : up > 0 ? 'home-up' : undefined}>{up < 0 ? '−' : up > 0 ? '+' : ''}<Price value={Math.abs(up)} currency={row.price_currency} /></span>;
+  };
   const mixed = [[MIXED, t('bulkEdit.mixed')]];
 
   const cell = {
@@ -104,7 +107,8 @@ const TableRow = memo(function TableRow({ row, place, places, columns, open, sel
       save: (text) => { const amount = readAmount(text); if (!text.trim() || amount != null) onEdit(row, { purchase_price: amount }); },
     },
     value: { text: showsWorth(game, eachValue(row)) ? <Price value={eachValue(row)} currency={row.price_currency} /> : '–' },
-    gain: { text: gain == null ? '–' : <span className={up < 0 ? 'home-down' : up > 0 ? 'home-up' : undefined}>{up < 0 ? '−' : up > 0 ? '+' : ''}<Price value={Math.abs(up)} currency={row.price_currency} /></span> },
+    gain: { text: change(eachGain(row)) },
+    moved: { text: change(eachMoved(row)) },
     rarity: { text: row.rarity },
     language: {
       text: langLabel(row.language || 'English'), value: row.language || 'English',

@@ -23,6 +23,12 @@ export function eachGain(row) {
   return (row.stack ? row.stack.pricedValue / row.stack.pricedPaid : eachValue(row)) - paid;
 }
 
+// How far the price of one moved in 30 days; null where no price was recorded.
+export function eachMoved(row) {
+  if (row.stack) return row.stack.movedOf > 0 ? row.stack.moved / row.stack.movedOf : null;
+  return row.moved ?? null;
+}
+
 const numberSort = (v) => {
   const n = parseInt(String(v || '').replace(/^\D+/, ''), 10);
   return Number.isFinite(n) ? n : null;
@@ -41,6 +47,7 @@ export const COLUMNS = {
   paid: { label: 'panel.paid', sort: eachPaid, align: 'right' },
   value: { label: 'dash.value', sort: eachValue, align: 'right' },
   gain: { label: 'table.gain', sort: eachGain, align: 'right' },
+  moved: { label: 'filters.moved', sort: eachMoved, align: 'right' },
   rarity: { label: 'panel.rarity', sort: r => String(r.rarity || '').toLowerCase() },
   language: { label: 'card.language', sort: r => langLabel(r.language) },
   added: { label: 'sort.by.added_at', sort: r => String(r.added_at || '') },
@@ -52,7 +59,7 @@ export const DEFAULT_COLUMNS = ['card', 'set', 'number', 'finish', 'condition', 
 
 // The columns `game` has nothing for: a finish where its cards have no other, and worth
 // where nobody prices them (`priced`, utils/games.js showsWorth).
-export const emptyColumns = (game, priced) => [...(game && !hasFinishes(game) ? ['finish'] : []), ...(priced ? [] : ['value', 'gain'])];
+export const emptyColumns = (game, priced) => [...(game && !hasFinishes(game) ? ['finish'] : []), ...(priced ? [] : ['value', 'gain', 'moved'])];
 
 // The columns a saved list names: known ones only, the card always there, in the order above.
 export function readColumns(list) {

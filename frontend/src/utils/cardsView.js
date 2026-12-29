@@ -4,14 +4,14 @@
 import { sortCardsByOrder } from './cardSort.js';
 import { compileCollectionFilter } from './scryfallSyntax.js';
 import { duplicateRowFilter, spareCopyIds, stackCounts, stackKeyOf } from './stackTiles.js';
-import { readColumns } from './collectionTable.js';
+import { readColumns, sortRows } from './collectionTable.js';
 import { playsetFor } from './games.js';
 
 // Every filter, with nothing asked for.
 export const FILTERS = {
   searchFilter: '', locationFilter: [], rarityFilter: [], conditionFilter: [], graderFilter: [], printingFilter: [],
   setFilter: [], typeFilter: [], supertypeFilter: [], cmcFilter: [], languageFilter: [], sealedLinkFilter: [],
-  tagFilter: [], flagFilter: [], minPriceFilter: '', maxPriceFilter: '', paidMin: '', paidMax: '', gainMin: '', gainMax: '',
+  tagFilter: [], flagFilter: [], minPriceFilter: '', maxPriceFilter: '', paidMin: '', paidMax: '', gainMin: '', gainMax: '', movedMin: '', movedMax: '',
   addedFrom: '', addedTo: '', deckFilter: '', minQty: '',
   tradeOnly: false, favoriteOnly: false, duplicatesOnly: false, notCheckedOutOnly: false, sparesOnly: false,
 };
@@ -62,6 +62,8 @@ const SORT_CRITERIA = {
 const CONDITION_RANK = { 'Near Mint': 0, 'Lightly Played': 1, 'Moderately Played': 2, 'Heavily Played': 3, 'Damaged': 4 };
 const paidFor = (item) => Number(item.purchase_price) || null;
 const gainOf = (item) => (paidFor(item) > 0 ? (Number(item.price_trend) || 0) - paidFor(item) : null);
+// How far its price moved in 30 days, as the server says; null where it can't.
+const movedOf = (item) => item.moved ?? null;
 const nullsLast = (x, y, dir) => (x == null ? (y == null ? 0 : 1) : y == null ? -1 : (x - y) * dir);
 // What a copy cost and what it gained are no card's order.
 const CUSTOM_SORTS = {
@@ -69,11 +71,13 @@ const CUSTOM_SORTS = {
   'paid-asc': (a, b) => nullsLast(paidFor(a), paidFor(b), 1),
   'gain-desc': (a, b) => nullsLast(gainOf(a), gainOf(b), -1),
   'gain-asc': (a, b) => nullsLast(gainOf(a), gainOf(b), 1),
+  'moved-desc': (a, b) => nullsLast(movedOf(a), movedOf(b), -1),
+  'moved-asc': (a, b) => nullsLast(movedOf(a), movedOf(b), 1),
   'condition-asc': (a, b) => (CONDITION_RANK[a.condition] ?? 9) - (CONDITION_RANK[b.condition] ?? 9),
 };
 export const SORT_KEYS = ['added-newest', 'added-oldest', 'name-asc', 'name-desc', 'price-desc', 'price-asc', 'qty-desc', 'set-asc',
   'number-asc', 'type-asc', 'color-asc', 'rarity-desc', 'rarity-asc', 'language-asc', 'favorite-first', 'condition-asc',
-  'paid-desc', 'paid-asc', 'gain-desc', 'gain-asc'];
+  'paid-desc', 'paid-asc', 'gain-desc', 'gain-asc', 'moved-desc', 'moved-asc'];
 
 const NO_STACKS = {};
 
@@ -95,6 +99,18 @@ export function sortCopies(rows, sortBy, sets, stacks = NO_STACKS) {
   return rows;
 }
 
+// Copies of one card were bought at different prices, so a stack goes by what it comes to
+// (what the table shows), not by whichever of its copies sorted first.
+const STACK_SORTS = {
+  'paid-desc': { key: 'paid', dir: 'desc' },
+  'paid-asc': { key: 'paid', dir: 'asc' },
+  'gain-desc': { key: 'gain', dir: 'desc' },
+  'gain-asc': { key: 'gain', dir: 'asc' },
+  'moved-desc': { key: 'moved', dir: 'desc' },
+  'moved-asc': { key: 'moved', dir: 'asc' },
+};
+export const sortStacks = (tiles, sortBy) => sortRows(tiles, STACK_SORTS[sortBy]);
+
 export const stackOptionsOf = (view) => (view.stackCards ? { byCondition: view.stackByCondition, byPrinting: view.stackByPrinting } : NO_STACKS);
 
 // Every row with what the search terms and the table read beyond the row itself: how many
@@ -115,7 +131,7 @@ const number = (v) => (v === '' || v == null ? null : parseFloat(v));
 // counted over; `english` turns a Japanese name into the English one, if there is any.
 export function filterCopies(rows, view, { all = rows, english = () => null, syntax = compileCollectionFilter(view.searchFilter) } = {}) {
   const has = (key, test) => { const wanted = view[key]; return wanted.length ? (item) => wanted.some(v => test(item, v)) : null; };
-  const [pMin, pMax, gMin, gMax, qMin, vMin, vMax] = ['paidMin', 'paidMax', 'gainMin', 'gainMax', 'minQty', 'minPriceFilter', 'maxPriceFilter'].map(key => number(view[key]));
+  const [pMin, pMax, gMin, gMax, mMin, mMax, qMin, vMin, vMax] = ['paidMin', 'paidMax', 'gainMin', 'gainMax', 'movedMin', 'movedMax', 'minQty', 'minPriceFilter', 'maxPriceFilter'].map(key => number(view[key]));
   const { addedFrom, addedTo, deckFilter } = view;
   const day = (item) => String(item.added_at || '').slice(0, 10);
   const spares = view.sparesOnly ? spareCopyIds(all, playsetFor) : null;
@@ -157,6 +173,8 @@ export function filterCopies(rows, view, { all = rows, english = () => null, syn
     pMax != null && (item => (Number(item.purchase_price) || 0) <= pMax),
     gMin != null && (item => { const gain = gainOf(item); return gain != null && gain >= gMin; }),
     gMax != null && (item => { const gain = gainOf(item); return gain != null && gain <= gMax; }),
+    mMin != null && (item => movedOf(item) != null && movedOf(item) >= mMin),
+    mMax != null && (item => movedOf(item) != null && movedOf(item) <= mMax),
     addedFrom && (item => day(item) >= addedFrom),
     addedTo && (item => day(item) <= addedTo),
     deckFilter === 'in' && (item => item.deck_count > 0),

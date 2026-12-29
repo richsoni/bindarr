@@ -85,9 +85,9 @@ test('a card in the list and in pictures says neither a finish nor $0.00', async
 test('the table leaves out what the game has nothing for, and the owner\'s choice keeps it', async () => {
   const { default: CollectionTable } = await load('/src/components/CollectionTable.jsx');
   const { DEFAULT_COLUMNS, emptyColumns } = await load('/src/utils/collectionTable.js');
-  assert.deepEqual(emptyColumns('champions', false), ['finish', 'value', 'gain']);
+  assert.deepEqual(emptyColumns('champions', false), ['finish', 'value', 'gain', 'moved']);
   assert.deepEqual(emptyColumns('champions', true), ['finish'], 'a value set on a copy is shown');
-  assert.deepEqual(emptyColumns('custom', false), ['value', 'gain']);
+  assert.deepEqual(emptyColumns('custom', false), ['value', 'gain', 'moved']);
   assert.deepEqual([emptyColumns('pokemon', true), emptyColumns('', true)], [[], []]);
   const heads = (row, without) => [...render(CollectionTable, {
     gridRef: { current: null }, rows: [row], places: [], placeOf: () => 'Unsorted', openId: null, columns: DEFAULT_COLUMNS, without, onColumns: noop, sort: {}, onSort: noop,

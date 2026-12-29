@@ -3087,5 +3087,8 @@
   "deck.securityAside.other": "ceff30aa:7160f535",
   "deck.shieldsAside.other": "35af003f:0268ccc4",
   "loc.resortedOut.other": "9e68a714:e4926028",
-  "sealed.costLeft": "398bcd7a:44b6421e"
+  "sealed.costLeft": "398bcd7a:44b6421e",
+  "collection.sort.moved-desc": "087e00d4:26e8a540",
+  "collection.sort.moved-asc": "09a38113:ea322cb4",
+  "filters.moved": "d80e1535:6700dee0"
 }

@@ -8,6 +8,8 @@ const { searchLimiter } = require('../../middleware/auth');
 const { resolveCardPrice, parseCardRow, copyValue, valuationOf } = require('../../utils/priceHelpers');
 const { compartmentLabel, isBinderType } = require('../../utils/compartmentSort');
 const { checkedOutAllocation } = require('../../utils/collectionHelpers');
+const { recordedPrices, copyMove } = require('../../utils/valueHistory');
+const { roundMoney } = require('../../utils/fx');
 const { trashEntries } = require('../../utils/collectionTrash');
 const { updateEntry } = require('./updateEntry');
 const { route } = require('../../utils/route');
@@ -307,6 +309,7 @@ const COLLECTION_TRADE_JOINS = `
         END`;
 
 const COLLECTION_PAGE_MAX = 5000;
+const MOVED_DAYS = 30;
 
 // `price_trend` on a copy is what the copy is worth to its owner (copyValue: by
 // condition when they value that way, nothing for a proxy, their own value when
@@ -427,8 +430,20 @@ const listCollection = route("Couldn't load your collection", async (req, res) =
     res.set('Access-Control-Expose-Headers', 'X-Total-Count');
   }
 
+  const valuation = valuationOf(req.user);
+  // How far each copy's price moved in the last 30 days, in its card's currency; null
+  // with no price recorded. The Cards page filters and sorts by it.
+  if (fields === 'grid') {
+    const now = Date.now();
+    const history = await recordedPrices([...new Set(rows.map(row => row.card_id))], [now - MOVED_DAYS * 86400000, now]);
+    for (const row of rows) {
+      const move = copyMove(row, history, valuation);
+      row.moved = move && roundMoney(move.amount, row.price_currency || 'USD');
+    }
+  }
+
   const alloc = await checkedOutAllocation(req.user.id);
-  res.json(formatCollectionRows(rows, alloc, slim, valuationOf(req.user)));
+  res.json(formatCollectionRows(rows, alloc, slim, valuation));
 });
 
 // 2a. One entry with every column: what the card popup shows when the grid it

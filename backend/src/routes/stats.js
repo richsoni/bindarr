@@ -686,6 +686,14 @@ router.get('/cards/:id/price-history', route("Couldn't load the price history", 
       `, [id]);
 
   const now = Date.now();
+  // A price is only recorded when it changes, so the one in force when the window opens
+  // was recorded before it. Without it a move is measured from the first change on.
+  const before = days && await db.get(`
+    SELECT price FROM price_history
+    WHERE card_id = ? AND recorded_at < datetime('now', ?) AND ${sameCurrency}
+    ORDER BY recorded_at DESC LIMIT 1
+  `, [id, `-${days} days`]);
+  if (before) recorded.unshift({ price: before.price, recorded_at: new Date(now - days * 86400000).toISOString() });
   const points = recorded.map(h => ({
     price: h.price,
     time: parseSqliteUtc(h.recorded_at).getTime(),
