@@ -139,6 +139,7 @@
 .sealed-table .home-up { color: var(--accent-green); }
 .sealed-table .home-down { color: var(--accent-red); }
 
+.sealed-gains th span > small:not(.sealed-phone),
 .sealed-gains td small {
   display: block;
 }

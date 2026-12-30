@@ -76,7 +76,14 @@ export default function SealedGains({ purchases, about, onOpen }) {
           ))}
           {rows.length > 1 && (
             <tr>
-              <th scope="row"><span><b>{t('sealed.total')}</b><small className="sealed-phone">{phoneLine(total)}</small></span></th>
+              <th scope="row">
+                <span>
+                  <b>{t('sealed.total')}</b>
+                  {total.unpaid > 0 && <small>{t('sale.realizedNoCost', { count: total.unpaid })}</small>}
+                  {total.unvalued > 0 && <small>{t('sealed.valueLeft')}: {t('sealed.unvalued', { count: total.unvalued })}</small>}
+                  <small className="sealed-phone">{phoneLine(total)}</small>
+                </span>
+              </th>
               {cells(total)}
             </tr>
           )}

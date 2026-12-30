@@ -81,10 +81,19 @@ export function gainsOf(row, purchase, currency, fx) {
   return { paid: row.paid, sold: row.sold, proceeds: row.proceeds, left: row.left + row.sealed, worth, realized, potential };
 }
 
-// The rows added up. A figure one row doesn't know, the total doesn't either.
+// The rows added up. What a row doesn't know counts as nothing and is counted: a product
+// with no price paid (`unpaid`) cost nothing, one with no value left (`unvalued`) adds none.
 export function gainsTotal(rows) {
-  const sum = (key) => (rows.some(row => row[key] == null) ? null : Math.round(rows.reduce((total, row) => total + row[key], 0) * 100) / 100);
-  return Object.fromEntries(['paid', 'sold', 'proceeds', 'left', 'worth', 'realized', 'potential'].map(key => [key, sum(key)]));
+  const sum = (key) => Math.round(rows.reduce((total, row) => total + (row[key] ?? 0), 0) * 100) / 100;
+  const total = Object.fromEntries(['paid', 'sold', 'proceeds', 'left', 'worth'].map(key => [key, sum(key)]));
+  const realized = Math.round((total.proceeds - total.paid) * 100) / 100;
+  return {
+    ...total,
+    realized,
+    potential: Math.round((realized + total.worth) * 100) / 100,
+    unpaid: rows.filter(row => row.paid == null).length,
+    unvalued: rows.filter(row => row.worth == null).length,
+  };
 }
 
 export const canOpen = (unit) => !!unit.can_toggle && !unit.opened_at;

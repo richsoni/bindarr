@@ -91,5 +91,7 @@ test('what a product has made is its sales and what is left, less what was paid'
   assert.equal(gone.worth, 0);
   assert.equal(gone.potential, -80.7);
   assert.equal(gainsTotal([gone, gone]).potential, -161.4);
-  assert.equal(gainsTotal([gone, { ...gone, potential: null }]).potential, null);
+  // A gift with no price paid cost nothing, and a sealed one with no value adds none: the total still stands.
+  const gift = gainsOf({ paid: null, sold: 1, proceeds: 5, left: 0, left_value: [], sealed: 1 }, { market_value: null }, 'USD', null);
+  assert.deepEqual(gainsTotal([gone, gift]), { paid: 100, sold: 3, proceeds: 24.3, left: 1, worth: 0, realized: -75.7, potential: -75.7, unpaid: 1, unvalued: 1 });
 });
