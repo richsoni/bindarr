@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { setOpeningUnit } from '../../utils/openingUnit';
-import { LEGACY_GAME, hasFeature } from '../../utils/games';
+import { LEGACY_GAME } from '../../utils/games';
 import { goToTab } from '../../utils/router';
 import { unitToOpen } from '../../utils/sealedView';
 import { fetchJson, sendJson } from '../../utils/request';
@@ -29,7 +29,7 @@ export function useOpening({ showToast, onChanged }) {
   };
 
   // Open `unit`, or the next one there is to open. A product with a list of contents has
-  // them added, and the toast says so; anything else is scanned.
+  // them added, and the toast says so; the cards of any other are scanned from its page.
   const open = async (purchase, unit = null) => {
     setBusy(true);
     try {
@@ -45,7 +45,6 @@ export function useOpening({ showToast, onChanged }) {
         return;
       }
       showToast?.(t('sealed.openedOne', { name: purchase.product_name }), undo);
-      if (hasFeature(purchase.game || LEGACY_GAME, 'scan')) scan(purchase, next);
     } catch (err) {
       showToast?.(failureText(t, err, 'common.errSave'), { error: true });
     } finally {
