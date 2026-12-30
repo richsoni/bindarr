@@ -95,7 +95,7 @@ export default function PurchasePanel({ purchase, unit, cards, total, version, o
             </div>
             <button type="button" className="finder-chip" onClick={() => onEdit(purchase)}><Pencil size={15} aria-hidden="true" /> {t('common.edit')}</button>
           </header>
-          <Contents productId={purchase.product_id} productName={purchase.product_name} game={purchase.game} seen={seenParts(purchase)} showToast={showToast} onSaved={onChanged} />
+          <Contents productId={purchase.product_id} productName={purchase.product_name} setName={purchase.set_name} game={purchase.game} seen={seenParts(purchase)} showToast={showToast} onSaved={onChanged} />
           {/* A phone on its own has nobody to share it with. */}
           {purchase.sealed_count > 0 && !isDeviceMode() && (
             <div className="sealed-setting">

@@ -2818,6 +2818,7 @@
   "sealed.cardsEach": "張卡（每個）",
   "sealed.howMany": "{name} 的數量",
   "sealed.addPart": "新增卡片或商品",
+  "sealed.addDeckCards": "新增 {name} 的卡牌",
   "sealed.everyone": "分享給這台伺服器上的所有人",
   "sealed.scanningFrom": "正在開封 {name}",
   "sealed.errLink": "無法把這些卡連到這個商品",

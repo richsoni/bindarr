@@ -3222,6 +3222,7 @@
   "sealed.cardsEach": "cartas cada",
   "sealed.howMany": "Quantidade de {name}",
   "sealed.addPart": "Adicionar carta ou produto",
+  "sealed.addDeckCards": "Adicionar as cartas de {name}",
   "sealed.everyone": "Compartilhado com todos neste servidor",
   "sealed.scanningFrom": "Abrindo {name}",
   "sealed.errLink": "Não foi possível vincular estas cartas ao produto",

@@ -2402,6 +2402,7 @@
   "sealed.cardsEach": "cards each",
   "sealed.howMany": "Quantity of {name}",
   "sealed.addPart": "Add a card or product",
+  "sealed.addDeckCards": "Add the cards of {name}",
   "sealed.everyone": "Shared with everyone on this server",
   "sealed.scanningFrom": "Opening {name}",
   "sealed.errLink": "Couldn't link these cards to the product",

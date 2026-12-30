@@ -67,6 +67,16 @@ function assertCanEditTemplate(template, user) {
   throw new Refusal(403, 'Only the person who added this list or an admin can change it');
 }
 
+// The finish of a card that is always inside; null where nobody said, which opens as Normal.
+function parsePartPrinting(part, game) {
+  if (part.component_type !== 'card' || !part.printing) return null;
+  const { PRINTINGS, printingAllowed } = require('./collection/shared');
+  if (!PRINTINGS.includes(part.printing) || !printingAllowed(part.game || game, part.printing)) {
+    throw new Refusal(400, `Invalid printing. One of: ${PRINTINGS.join(', ')}`);
+  }
+  return part.printing;
+}
+
 function assertCanToggleUnit(unit, userId, opened) {
   if (unit.claimed_by_user_id != null && Number(unit.claimed_by_user_id) !== Number(userId)) {
     throw new Refusal(409, 'Another user already claimed this one');
@@ -95,6 +105,7 @@ async function applyTemplateComponents(unit, purchase, template, {
   resolvedCards = new Map(),
 } = {}) {
   const { addCardToCollection } = require('./collection');
+  const { printingAllowed } = require('./collection/shared');
   const productComponentsByKey = new Map();
   for (const component of template.components) {
     if (component.component_type !== 'product') continue;
@@ -129,6 +140,7 @@ async function applyTemplateComponents(unit, purchase, template, {
       if (!resolved) throw new Error(`recipe card ${c.card_id} was not resolved before the transaction`);
       await addCardToCollection({ id: ownerUserId }, {
         card_id: c.card_id, quantity: c.quantity || 1, game: c.game || purchase.game,
+        printing: c.printing && printingAllowed(resolved.card.game, c.printing) ? c.printing : 'Normal',
         sealed_unit_id: unit.id, purchase_price: componentUnitPrice,
       }, { resolvedCard: resolved });
       applied.push(c);
@@ -1012,6 +1024,7 @@ router.post('/sealed/templates', route("Couldn't save what's inside", async (req
       ...c,
       quantity: parseQuantity(c.quantity, 'component quantity'),
       game: c.game ? parseGame(c.game) : null,
+      printing: parsePartPrinting(c, templateGame),
       expected_cards: parseAmount(c.expected_cards, 'component expected_cards', { integer: true }),
     });
   }
@@ -1043,10 +1056,10 @@ router.post('/sealed/templates', route("Couldn't save what's inside", async (req
     }
     for (const c of parsedComponents) {
       await db.run(
-          `INSERT INTO sealed_template_components (template_id, component_type, quantity, card_id, product_name, sealed_type, product_id, game, expected_cards)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO sealed_template_components (template_id, component_type, quantity, card_id, product_name, sealed_type, product_id, game, expected_cards, printing)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
            [templateId, c.component_type, c.quantity, c.card_id || null, c.product_name || null, c.sealed_type || null, c.product_id || null, c.game,
-            c.expected_cards]
+            c.expected_cards, c.printing]
       );
     }
     // Attach the saver's own purchases made before this recipe existed (e.g.

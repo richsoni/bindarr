@@ -2818,6 +2818,7 @@
   "sealed.cardsEach": "장씩",
   "sealed.howMany": "{name} 수량",
   "sealed.addPart": "카드 또는 제품 추가",
+  "sealed.addDeckCards": "{name}의 카드 추가",
   "sealed.everyone": "이 서버의 모두와 공유",
   "sealed.scanningFrom": "{name} 개봉 중",
   "sealed.errLink": "카드를 제품에 연결하지 못했어요",

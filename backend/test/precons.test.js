@@ -26,6 +26,8 @@ const route = (p, method) => router.stack.find(l => l.route?.path === p && l.rou
 const list = route('/', 'get').stack.at(-1).handle;
 const preview = route('/deck', 'get').stack.at(-1).handle;
 const worth = route('/worth', 'get').stack.at(-1).handle;
+const match = route('/match', 'get').stack.at(-1).handle;
+const parts = route('/parts', 'get').stack.at(-1).handle;
 const importRoute = route('/import', 'post');
 const doImport = importRoute.stack.at(-1).handle;
 
@@ -122,6 +124,51 @@ async function testPreview() {
   assert.strictEqual(res.body.cover.id, 'mtg-94dc35e4-a492-4019-afcd-cbef6f59a512', 'shown by its commander');
   assert.strictEqual(res.body.cover.image_url, 'https://cards.scryfall.io/normal/front/9/4/94dc35e4-a492-4019-afcd-cbef6f59a512.jpg');
   console.log('PASS: precon preview');
+}
+
+// What a sealed product holds: the deck its name says, and that deck's cards.
+async function testSealedParts() {
+  const { matchPrecon, dropFinish } = require('../src/utils/preconMatch');
+  const listed = [
+    { fileName: 'a', name: 'Limit Break (FINAL FANTASY VII)', set_name: 'Final Fantasy Commander' },
+    { fileName: 'b', name: "Limit Break Collector's Edition (FINAL FANTASY VII)", set_name: 'Final Fantasy Commander' },
+    { fileName: 'c', name: 'Chandra', set_name: 'Jumpstart' },
+    { fileName: 'd', name: 'Barrage', set_name: 'Planeshift' },
+    { fileName: 'e', name: 'Twice', set_name: 'One' }, { fileName: 'f', name: 'Twice', set_name: 'One' },
+  ];
+  const found = (name, set) => matchPrecon(listed, name, set)?.fileName ?? null;
+  assert.strictEqual(found('FINAL FANTASY Commander Deck - FINAL FANTASY VII Limit Break', 'Commander: FINAL FANTASY'), 'a');
+  assert.strictEqual(found("FINAL FANTASY Commander Deck - FINAL FANTASY VII Limit Break (Collector's Edition)"), 'b');
+  assert.strictEqual(found('final fantasy limit break'), 'a', 'a name typed in');
+  assert.strictEqual(found('FINAL FANTASY VII Limit Break Case (Game Edition)'), null, 'a case is several');
+  assert.strictEqual(found('Dominaria - Planeswalker Deck [Chandra]', 'Dominaria'), null, 'one word of another set');
+  assert.strictEqual(found('Planeshift - Barrage Theme Deck', 'Planeshift'), 'd');
+  assert.strictEqual(found('One Twice'), null, 'two that fit as well');
+  assert.strictEqual(found(undefined), null);
+  const drop = { type: 'Secret Lair Drop' };
+  assert.deepStrictEqual(['X - Non-Foil Edition', 'X - Rainbow Foil Edition', 'X'].map(n => dropFinish(drop, n)), ['Normal', 'Holofoil', null]);
+  assert.strictEqual(dropFinish({ type: 'Commander Deck' }, 'X Foil'), null);
+
+  let res = await call(match, { query: { name: 'Duskmourn: House of Horror - Death Toll Commander Deck', set: 'Commander: Duskmourn' } });
+  assert.deepStrictEqual(res.body, { deck: { fileName: 'DeathToll_DSC', name: 'Death Toll' } });
+  res = await call(match, { query: { name: 'Booster Box' } });
+  assert.deepStrictEqual(res.body, { deck: null });
+
+  res = await call(parts, { query: { file: '../DeckList' } });
+  assert.strictEqual(res.statusCode, 400);
+  scryfallDown = true;
+  res = await call(parts, { query: { file: 'DeathToll_DSC' } });
+  assert.strictEqual(res.statusCode, 502, 'half a deck is not given out as the whole one');
+  scryfallDown = false;
+  res = await call(parts, { query: { file: 'DeathToll_DSC' } });
+  assert.strictEqual(res.statusCode, 200, JSON.stringify(res.body));
+  assert.deepStrictEqual(res.body.unresolved.map(c => c.name), ['Demonic Covenant'], 'a card Scryfall lacks is named');
+  assert.strictEqual(res.body.parts.reduce((n, p) => n + p.quantity, 0), 7);
+  for (const c of deckCards.filter(c => c.identifiers.scryfallId !== FAILS)) {
+    const part = res.body.parts.find(p => p.card_id === `mtg-${c.identifiers.scryfallId}`);
+    assert.strictEqual(part.printing, c.isFoil ? 'Holofoil' : 'Normal', c.name);
+  }
+  console.log('PASS: a sealed product is given its deck\'s cards');
 }
 
 async function testImports() {
@@ -224,6 +271,7 @@ async function main() {
     await testListing();
     await testPreview();
     await testImports();
+    await testSealedParts();
   } finally {
     try { db.dbConnection.close(); } catch { /* already closed */ }
     for (const suffix of ['', '-wal', '-shm']) {

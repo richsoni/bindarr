@@ -119,7 +119,7 @@ async function main() {
     body: JSON.stringify({
       product_name: 'Build & Battle Box', game: 'pokemon',
       components: [
-        { component_type: 'card', quantity: 1, card_id: 'promo-1' },
+        { component_type: 'card', quantity: 1, card_id: 'promo-1', printing: 'Holofoil' },
         { component_type: 'product', quantity: 4, product_name: 'Booster Pack', sealed_type: 'Booster Pack', game: 'pokemon', expected_cards: 10 },
         { component_type: 'product', quantity: 1, product_name: 'Precon Deck', sealed_type: 'Starter Deck', game: 'pokemon', expected_cards: 60 },
       ],
@@ -157,6 +157,7 @@ async function main() {
   assert.strictEqual(opened1.applied.length, 3, 'opening must report the components it applied');
 
   const linkedPromo = await db.get(`SELECT * FROM collection WHERE card_id = 'promo-1' AND user_id = ? AND sealed_unit_id = ?`, [alice, unit.id]);
+  assert.strictEqual(linkedPromo.printing, 'Holofoil', 'a card comes out in the finish the recipe names');
   assert.ok(linkedPromo, 'the guaranteed card component must be added to the collection');
   assert.strictEqual(linkedPromo.sealed_unit_id, unit.id, 'the guaranteed card must be linked to the unit it came from');
   assert.ok(Math.abs(linkedPromo.purchase_price - (29.99 / 101)) < 0.000001,

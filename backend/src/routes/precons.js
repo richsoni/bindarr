@@ -6,6 +6,8 @@
 // GET  /api/precons/worth?file=<fileName>  what it is worth today, and how many of its
 //                                          cards the user has. Apart, because it may
 //                                          have to look every card up first.
+// GET  /api/precons/match?name=&set=       the deck a sealed product is, by its name
+// GET  /api/precons/parts?file=&name=      a deck's cards as what is inside that product
 // POST /api/precons/import                 { file, mode, location_id?, deck_box?, deck_name? }
 //      mode 'collection' adds every copy to the collection (optionally filed into
 //      a storage location, or with deck_box into a new deck box), 'deck' builds a
@@ -25,6 +27,7 @@ const { addCopies } = require('../utils/addCopies');
 const { route } = require('../utils/route');
 const { copyValue, valuationOf } = require('../utils/priceHelpers');
 const { defaultPricePaid } = require('../utils/importPipeline');
+const { matchPrecon, dropFinish } = require('../utils/preconMatch');
 const { newBatchId } = require('../utils/collectionHistory');
 const { fold } = require('../../../shared/cardFind.mjs');
 
@@ -130,6 +133,18 @@ router.get('/', async (req, res) => {
   }
 });
 
+router.get('/match', async (req, res) => {
+  try {
+    const { decks } = await mtgjsonApi.listDecks();
+    const names = await setNames();
+    const deck = matchPrecon(decks.map(d => ({ ...d, set_name: names.get(d.code) || null })), req.query.name, req.query.set);
+    res.json({ deck: deck && { fileName: deck.fileName, name: deck.name } });
+  } catch (error) {
+    console.error('Matching a sealed product to an MTGJSON precon failed:', error.message);
+    upstreamError(res, 'the precon list');
+  }
+});
+
 router.get('/deck', async (req, res) => {
   const file = String(req.query.file || '');
   if (!FILE_NAME.test(file)) return res.status(400).json({ error: 'A precon file name is required' });
@@ -148,7 +163,8 @@ router.get('/deck', async (req, res) => {
 });
 
 // Card ids for the entries: card_cache first, then Scryfall's bulk lookup for the
-// rest. Returns Map(entry -> card id); an entry missing from it did not resolve.
+// rest. Returns Map(entry -> card id); an entry missing from it did not resolve,
+// for want of an answer from Scryfall where the map says `failed`.
 async function resolveEntries(entries) {
   const key = (e) => (e.scryfallId && SCRYFALL_ID.test(e.scryfallId)
     ? `id:${e.scryfallId.toLowerCase()}`
@@ -168,6 +184,7 @@ async function resolveEntries(entries) {
     const rows = await db.all(`SELECT id FROM card_cache WHERE id IN (${chunk.map(() => '?').join(',')})`, chunk);
     for (const r of rows) byKey.set(`id:${r.id.slice(4)}`, r.id);
   }
+  let failed = false;
   const toFetch = [...wanted.values()].filter(r => !byKey.has(r.key));
   if (toFetch.length) {
     try {
@@ -177,10 +194,11 @@ async function resolveEntries(entries) {
     } catch (e) {
       // Reported per card below rather than failing the whole import: whatever
       // was already cached can still go in.
+      failed = true;
       console.warn(`Precon import: Scryfall lookup failed: ${e.message}`);
     }
   }
-  const out = new Map();
+  const out = Object.assign(new Map(), { failed });
   for (const e of entries) {
     const k = key(e);
     if (k && byKey.has(k)) out.set(e, byKey.get(k));
@@ -220,6 +238,37 @@ router.get('/worth', searchLimiter, route("Couldn't add up this deck", async (re
     [req.user.id, JSON.stringify(names)]
   );
   res.json({ worth: worth ? Math.round(worth * 100) / 100 : null, currency: 'USD', unpriced, have: n });
+}));
+
+router.get('/parts', searchLimiter, route("Couldn't load this deck", async (req, res) => {
+  const file = String(req.query.file || '');
+  if (!FILE_NAME.test(file)) return res.status(400).json({ error: 'A precon file name is required' });
+  let deck;
+  try {
+    deck = await mtgjsonApi.getDeck(file);
+  } catch (error) {
+    console.error(`Loading MTGJSON deck ${file} failed:`, error.message);
+    return upstreamError(res, 'this deck');
+  }
+  if (!deck) return res.status(404).json({ error: "Couldn't find that deck on MTGJSON" });
+  const entries = deckEntries(deck);
+  const resolved = await resolveEntries(entries);
+  // Saved as what is inside every one of these, so half a deck will not do.
+  if (resolved.failed) return res.status(502).json({ error: "Can't reach Scryfall for this deck. Try again later." });
+  const finish = dropFinish(deck, String(req.query.name || ''));
+  const parts = new Map();
+  for (const e of entries) {
+    const cardId = resolved.get(e);
+    if (!cardId) continue;
+    const printing = finish || printingOf(e);
+    const part = parts.get(`${cardId}|${printing}`);
+    if (part) part.quantity += e.count;
+    else parts.set(`${cardId}|${printing}`, { component_type: 'card', card_id: cardId, card_name: e.name, printing, quantity: e.count, game: 'mtg' });
+  }
+  res.json({
+    parts: [...parts.values()],
+    unresolved: entries.filter(e => !resolved.has(e)).map(e => ({ name: e.name, count: e.count })),
+  });
 }));
 
 router.post('/import', importLimiter, route('Precon import failed', async (req, res) => {

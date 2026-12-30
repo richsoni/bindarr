@@ -8,7 +8,10 @@ const COMPONENT_TYPES = ['card', 'product'];
 const MAX_QUANTITY = 1000;
 const MAX_TEMPLATE_COMPONENTS = 100;
 
-const componentsOf = (templateId) => db.all(`SELECT * FROM sealed_template_components WHERE template_id = ?`, [templateId]);
+const componentsOf = (templateId) => db.all(
+  `SELECT part.*, card.name AS card_name FROM sealed_template_components part
+     LEFT JOIN card_cache card ON card.id = part.card_id
+    WHERE part.template_id = ? ORDER BY part.id`, [templateId]);
 
 // The recipe for a product, by product identity: by product_id when the purchase
 // is catalog-linked, else an exact product_name match. Returns the template plus
@@ -44,6 +47,7 @@ async function trusts(userId, template) {
 const seenJson = (components) => JSON.stringify(components.map(c => ({
   component_type: c.component_type, quantity: c.quantity, card_id: c.card_id ?? null, product_name: c.product_name ?? null,
   sealed_type: c.sealed_type ?? null, product_id: c.product_id ?? null, game: c.game ?? null, expected_cards: c.expected_cards ?? null,
+  printing: c.printing ?? null,
 })));
 
 // Whether a list of components is one the app would have saved.

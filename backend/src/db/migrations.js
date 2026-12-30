@@ -854,7 +854,7 @@ async function addSealedColumns(addColumns) {
     source_unit_number: 'INTEGER',
   });
   await create('idx_sealed_purchases_source_unit');
-  await addColumns('sealed_template_components', { expected_cards: 'INTEGER' });
+  await addColumns('sealed_template_components', { expected_cards: 'INTEGER', printing: 'TEXT' });
   await withTransaction(async () => {
     if (!(await addColumns('sealed_templates', { expected_cards: 'INTEGER' })).length) return;
     await run(

@@ -1,17 +1,20 @@
 import { useState, useEffect, useRef } from 'react';
-import { Gift, Minus, Plus, Square, Trash2 } from 'lucide-react';
+import { PackageOpen, Gift, Minus, Plus, Square, Trash2 } from 'lucide-react';
 import { useT } from '../../utils/i18n';
 import { LatestRequest, fetchJson, isAbortError, sendJson } from '../../utils/request';
 import { failureText } from '../../utils/apiError';
+import { printingLabel } from '../../utils/cardOptions';
+import { offersPrecons } from '../../utils/games';
+import { useApi } from '../../utils/useApi';
 import SealedCatalogPicker from '../SealedCatalogPicker';
 
-// What is in one of a product: cards that are always there (a promo, an oversized card;
-// not a whole deck, since the number multiplies one card) and products inside it (a deck
-// or a pack is its own sealed product, opened later). One list per product, shared by
+// What is in one of a product: cards that are always there (a promo, or every card of a
+// precon deck, which is offered where the product is one MTGJSON lists) and products inside
+// it (a pack, or a deck in a bigger box, is its own sealed product, opened later). One list per product, shared by
 // everybody on the server. `seen` is what the buyer was shown of another member's list
 // when they saved the purchase: opening one adds that, so that is what is shown.
 // `onShown` is told which version of the list is on screen, for the purchase being saved.
-export default function Contents({ productId, productName, game, seen = null, showToast, onSaved, onShown }) {
+export default function Contents({ productId, productName, setName, game, seen = null, showToast, onSaved, onShown }) {
   const { t } = useT();
   const [components, setComponents] = useState([]);
   const [expectedCards, setExpectedCards] = useState('');
@@ -27,6 +30,9 @@ export default function Contents({ productId, productName, game, seen = null, sh
   const [cardSearchBusy, setCardSearchBusy] = useState(false);
   const [adding, setAdding] = useState(null); // null, or '', 'card' or 'product'
   const [dirty, setDirty] = useState(false);
+  const askDeck = !loading && components.length === 0 && !!productName && !!game && offersPrecons(game);
+  const { data: match, refreshing: matching } = useApi(askDeck ? `/api/precons/match?${new URLSearchParams({ name: productName, set: setName || '' })}` : null);
+  const deck = askDeck && !matching ? match?.deck : null;
   // Cards-per-pack already entered on other recipes, keyed by product,
   // so a repeated component (e.g. the same booster pack) starts pre-filled.
   const [knownCounts, setKnownCounts] = useState({ byId: {}, byName: {} });
@@ -58,9 +64,10 @@ export default function Contents({ productId, productName, game, seen = null, sh
           setExpectedCards(d.template.expected_cards ?? '');
           setExpectedCardsEdited(false);
           onShownRef.current?.(d.template.version || null);
+          const names = new Map(d.template.components.map(c => [c.card_id, c.card_name]));
           setComponents((seenRef.current || d.template.components).map(c => ({
             ...c,
-            label: c.component_type === 'card' ? (c.card_id || '') : c.product_name,
+            label: c.component_type === 'card' ? (names.get(c.card_id) || c.card_id || '') : c.product_name,
           })));
         } else {
           setExistingId(null);
@@ -160,8 +167,8 @@ export default function Contents({ productId, productName, game, seen = null, sh
   const updateQuantity = (idx, qty) => { setComponents(c => c.map((x, i) => i === idx ? { ...x, quantity: qty === '' ? '' : Math.max(1, parseInt(qty, 10) || 1) } : x)); setDirty(true); };
   const removeComponent = (idx) => { setComponents(c => c.filter((_, i) => i !== idx)); setDirty(true); };
 
-  const save = async () => {
-    if (components.length === 0 && (expectedCards === '' || expectedCards == null)) {
+  const save = async (parts = components) => {
+    if (parts.length === 0 && (expectedCards === '' || expectedCards == null)) {
       showToast?.(t('sealed.errNoComponents'), { error: true }); return;
     }
     setSaving(true);
@@ -171,7 +178,7 @@ export default function Contents({ productId, productName, game, seen = null, sh
         product_name: productName,
         game,
         expected_cards: expectedCards === '' ? null : expectedCards,
-        components: components.map(c => ({ ...c, quantity: Math.max(1, parseInt(c.quantity, 10) || 1) })),
+        components: parts.map(c => ({ ...c, quantity: Math.max(1, parseInt(c.quantity, 10) || 1) })),
       });
       setExistingId(data.template.id);
       setDirty(false);
@@ -180,6 +187,26 @@ export default function Contents({ productId, productName, game, seen = null, sh
       onSaved?.();
     } catch (err) {
       showToast?.(failureText(t, err, 'common.errSave'), { error: true });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // A deck's cards are saved as they are put in: there is nothing to choose.
+  const addDeck = async () => {
+    setSaving(true);
+    try {
+      const { data } = await fetchJson(`/api/precons/parts?${new URLSearchParams({ file: deck.fileName, name: productName })}`);
+      const parts = data.parts.map(({ card_name: label, ...part }) => ({ ...part, label }));
+      if (!parts.length) { showToast?.(t('precon.errDeck'), { error: true }); return; }
+      setComponents(parts);
+      setDirty(true);
+      if (data.unresolved.length) {
+        showToast?.(`${t('precon.resultUnresolved', { count: data.unresolved.length })} ${data.unresolved.map(c => c.name).join(', ')}`, { error: true });
+      }
+      await save(parts);
+    } catch (err) {
+      showToast?.(failureText(t, err, 'precon.errDeck'), { error: true });
     } finally {
       setSaving(false);
     }
@@ -196,6 +223,11 @@ export default function Contents({ productId, productName, game, seen = null, sh
     <div className="sealed-contents">
       <h3>{t('sealed.contents')}</h3>
       <p className="home-note">{t('sealed.contentsHint')}</p>
+      {deck && (
+        <button type="button" className="btn btn-secondary" disabled={saving} onClick={addDeck}>
+          <PackageOpen size={16} aria-hidden="true" /> {saving ? t('common.loading') : t('sealed.addDeckCards', { name: deck.name })}
+        </button>
+      )}
       {components.length > 0 && (
         <ul>
           {components.map((c, i) => (
@@ -209,7 +241,7 @@ export default function Contents({ productId, productName, game, seen = null, sh
                       onChange={e => setComponent(i, { expected_cards: e.target.value })} />
                     {t('sealed.cardsEach')}
                   </label>
-                ) : <small>{t('sealed.componentCard')}</small>}
+                ) : <small>{c.printing && c.printing !== 'Normal' ? printingLabel(t, c.printing, game) : t('sealed.componentCard')}</small>}
               </span>
               <span className="sealed-stepper">
                 <button type="button" onClick={() => updateQuantity(i, Math.max(1, (Number(c.quantity) || 1) - 1))} disabled={Number(c.quantity) <= 1} aria-label={t('addFlow.removeOne', { name: c.label })}><Minus size={14} aria-hidden="true" /></button>
@@ -273,7 +305,7 @@ export default function Contents({ productId, productName, game, seen = null, sh
       {adding === 'product' && <SealedCatalogPicker game={game} onPick={addProduct} confirmManual />}
 
       {dirty && (
-        <button type="button" className="btn btn-primary" disabled={saving} onClick={save}>{t('common.save')}</button>
+        <button type="button" className="btn btn-primary" disabled={saving} onClick={() => save()}>{t('common.save')}</button>
       )}
     </div>
   );

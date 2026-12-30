@@ -101,7 +101,7 @@ export default function SealedPurchaseForm({ initial, onSaved, onCancel, onDirty
         <p className="home-note"><strong>{product.name}</strong></p>
       )}
       {/* One already bought has its list of contents on its own page. */}
-      {!editing && product?.name && <Contents productId={product.product_id} productName={product.name} game={game} showToast={showToast} onShown={setRecipeSeen} />}
+      {!editing && product?.name && <Contents productId={product.product_id} productName={product.name} setName={product.group_name} game={game} showToast={showToast} onShown={setRecipeSeen} />}
       <div className="sealed-fields">
         <div className="form-group">
           <label>{t('sealed.store')}</label>

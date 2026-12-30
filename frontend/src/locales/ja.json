@@ -2818,6 +2818,7 @@
   "sealed.cardsEach": "枚ずつ",
   "sealed.howMany": "{name} の数",
   "sealed.addPart": "カードか商品を追加",
+  "sealed.addDeckCards": "{name}のカードを追加",
   "sealed.everyone": "このサーバーの全員に共有",
   "sealed.scanningFrom": "{name} を開封中",
   "sealed.errLink": "このカードを商品に紐付けられませんでした",

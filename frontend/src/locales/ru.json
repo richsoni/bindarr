@@ -3424,6 +3424,7 @@
   "sealed.cardsEach": "карт в каждом",
   "sealed.howMany": "Количество: {name}",
   "sealed.addPart": "Добавить карту или товар",
+  "sealed.addDeckCards": "Добавить карты из {name}",
   "sealed.everyone": "Видно всем на этом сервере",
   "sealed.scanningFrom": "Вскрываем {name}",
   "sealed.errLink": "Не удалось привязать эти карты к товару",

@@ -402,10 +402,10 @@ module.exports = {
   `,
 
   // One row per guaranteed thing inside a template. A 'card' component is a
-  // specific guaranteed pull (an alt-art promo, an oversized card) — not a whole
-  // decklist, since quantity multiplies ONE card_id. A 40-card precon deck is
-  // instead a 'product' component (its own sealed sub-item, opened and linked
-  // later like any other box) rather than 40 enumerated cards.
+  // card that is always there (an alt-art promo, each card of a precon deck), and
+  // quantity multiplies ONE card_id. A deck inside a bigger box is instead a
+  // 'product' component (its own sealed sub-item, opened and linked later like any
+  // other box). `printing` is a card's finish; NULL opens as Normal.
   sealed_template_components: `
     CREATE TABLE IF NOT EXISTS sealed_template_components (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -418,6 +418,7 @@ module.exports = {
       product_id INTEGER,
       game TEXT,
       expected_cards INTEGER,
+      printing TEXT,
       FOREIGN KEY(template_id) REFERENCES sealed_templates(id) ON DELETE CASCADE
     )
   `,
