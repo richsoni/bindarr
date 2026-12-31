@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NO_FILTERS, dayText, filterPurchases, gainsOf, gainsTotal, nowAndGain, openedWorth, sealedTotals, unitToOpen, isMine } from './sealedView.js';
+import { NO_FILTERS, dayText, filterPurchases, gainsOf, gainsTotal, nowAndGain, openedWorth, sealedTotals, soldLines, soldTotal, unitToOpen, isMine } from './sealedView.js';
 import { unlinkedCopies } from './openingUnit.js';
 
 const fx = { base: 'EUR', date: '2026-12-01', rates: { USD: 1.25 } };
@@ -94,4 +94,17 @@ test('what a product has made is its sales and what is left, less what was paid'
   // A gift with no price paid cost nothing, and a sealed one with no value adds none: the total still stands.
   const gift = gainsOf({ paid: null, sold: 1, proceeds: 5, left: 0, left_value: [], sealed: 1 }, { market_value: null }, 'USD', null);
   assert.deepEqual(gainsTotal([gone, gift]), { paid: 100, sold: 3, proceeds: 24.3, left: 1, worth: 0, realized: -75.7, potential: -75.7, unpaid: 1, unvalued: 1 });
+});
+
+test('what was sold, line by line, adds up to the cent', () => {
+  const sales = [
+    { id: 1, quantity: 1, sale_price: 2.21, purchase_cost: 0.74 },
+    { id: 2, quantity: 2, sale_price: 4.04, purchase_cost: 0.1 },
+    { id: 3, quantity: 1, sale_price: 1.5, purchase_cost: null },
+    { id: 4, quantity: 1, sale_price: -5.91, purchase_cost: 0.74 },
+  ];
+  assert.deepEqual(soldLines(sales).map(line => line.id), [1, 2, 3, 4]);
+  assert.deepEqual(soldLines(sales, 'gain').map(line => [line.id, line.gain]), [[2, 7.88], [3, 1.5], [1, 1.47], [4, -6.65]]);
+  assert.deepEqual(soldLines(sales, 'cost').at(-1).id, 3);
+  assert.deepEqual(soldTotal(soldLines(sales)), { count: 5, got: 5.88, cost: 1.68, gain: 4.2, unpaid: 1 });
 });

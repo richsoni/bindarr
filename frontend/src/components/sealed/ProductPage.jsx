@@ -4,6 +4,7 @@ import CopyRows from './CopyRows';
 import LinkCards from './LinkCards';
 import PurchasePanel from './PurchasePanel';
 import Pulled from './Pulled';
+import Sold from './Sold';
 import GoneThing from '../GoneThing';
 import MenuButton from '../MenuButton';
 import Price from '../Price';
@@ -162,6 +163,7 @@ export default function ProductPage({ active, statsTrigger, id, purchase, loadin
           {price}
         </div>
         <div>
+          <Sold purchase={purchase} version={`${shown}/${version}`} onChanged={changed} showToast={showToast} onProposeCard={onProposeCard} onViewTrade={onViewTrade} nav={nav} />
           {opened && (
             <Pulled key={opened.id} unit={opened} several={list.filter(u => u.opened_at).length > 1} cards={pulled.data ? cards : null} cost={pulled.data?.cost}
               onScan={() => opening.scan(purchase, opened)} onLink={() => setLinking(opened)} onChanged={changed} showToast={showToast} onProposeCard={onProposeCard} onViewTrade={onViewTrade} nav={nav} />

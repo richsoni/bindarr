@@ -139,6 +139,30 @@
 .sealed-table .home-up { color: var(--accent-green); }
 .sealed-table .home-down { color: var(--accent-red); }
 
+.sealed-sold .sealed-table :is(th, td) {
+  padding-inline: 0.5rem;
+}
+
+.sealed-sold .sealed-table :is(th, td):first-child { padding-left: 0; }
+.sealed-sold .sealed-table :is(th, td):last-child { padding-right: 0; }
+
+.sealed-sold thead button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sealed-sold :is(thead button[aria-pressed="true"], button:hover b) {
+  color: var(--text-strong);
+}
+
+.sealed-sold tbody button:hover b {
+  text-decoration: underline;
+}
+
 .sealed-gains th span > small:not(.sealed-phone),
 .sealed-gains td small {
   display: block;

@@ -11,7 +11,7 @@ const {
   getVisibleUnit,
   getOwnedUnit,
 } = require('../utils/sealedOwnership');
-const { sealedGains } = require('../utils/sealedGains');
+const { sealedGains, sealedSales } = require('../utils/sealedGains');
 const { attachSealedProvenance } = require('../utils/transferAssets');
 const { route, Refusal } = require('../utils/route');
 const {
@@ -977,6 +977,14 @@ router.get('/sealed/stats', route("Couldn't load the sealed numbers", async (req
 // What each purchase has made so far: paid, sold for, and what is left of it.
 router.get('/sealed/gains', route("Couldn't load the gains", async (req, res) => {
   res.json({ gains: await sealedGains(req.user) });
+}));
+
+// What was sold out of one purchase, line by line, and what the whole of it cost its
+// buyer (null for anybody else, and when no price was entered).
+router.get('/sealed/purchases/:id/sales', route("Couldn't load the sales", async (req, res) => {
+  const id = Number(req.params.id);
+  const gains = (await sealedGains(req.user)).find(row => row.id === id);
+  res.json({ sales: await sealedSales(req.user, id), paid: gains?.paid ?? null });
 }));
 
 // Does this product already have a saved recipe? Used by the purchase form to

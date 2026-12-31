@@ -96,6 +96,26 @@ export function gainsTotal(rows) {
   };
 }
 
+// The lines sold out of a purchase, each with what all its copies fetched (`got`), had
+// cost (`cost`, null when no price was paid) and made, sorted by `by`: 'date' keeps the
+// order they came in, the last sale first; anything else puts the most first.
+export function soldLines(sales, by = 'date') {
+  const lines = sales.map((sale) => {
+    const got = Math.round((sale.sale_price || 0) * 100) * sale.quantity / 100;
+    const cost = sale.purchase_cost == null ? null : Math.round(sale.purchase_cost * 100) * sale.quantity / 100;
+    return { ...sale, got, cost, gain: Math.round((got - (cost ?? 0)) * 100) / 100 };
+  });
+  return by === 'date' ? lines : lines.sort((a, b) => (b[by] ?? -Infinity) - (a[by] ?? -Infinity));
+}
+
+export function soldTotal(lines) {
+  const sum = (key) => Math.round(lines.reduce((total, line) => total + (line[key] ?? 0), 0) * 100) / 100;
+  return {
+    count: sum('quantity'), got: sum('got'), cost: sum('cost'), gain: sum('gain'),
+    unpaid: lines.reduce((n, line) => n + (line.cost == null ? line.quantity : 0), 0),
+  };
+}
+
 export const canOpen = (unit) => !!unit.can_toggle && !unit.opened_at;
 
 // The one "Open one" opens: one claimed already before one still open to anybody.

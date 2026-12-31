@@ -18,6 +18,11 @@ const db = require('../db');
 const { backInCollectionSql, cents, money } = require('./sales');
 const { copyValue, valuationOf } = require('./priceHelpers');
 
+// Which purchase a line `i` came out of, its unit joined as `u`.
+const PURCHASE_OF_LINE = `COALESCE(u.purchase_id,
+              json_extract(i.entry_json, '$.lot.sealed_purchase_id'),
+              json_extract(i.entry_json, '$.purchase.sealed_purchase_id'))`;
+
 async function sealedGains(user) {
   const purchases = await db.all(
     `SELECT p.id, p.unit_price, source.purchase_id AS parent_id,
@@ -46,9 +51,7 @@ async function sealedGains(user) {
 
   const lines = await db.all(
     `SELECT t.transaction_type AS type, i.item_type, i.quantity, i.sale_price, i.purchase_cost,
-            COALESCE(u.purchase_id,
-              json_extract(i.entry_json, '$.lot.sealed_purchase_id'),
-              json_extract(i.entry_json, '$.purchase.sealed_purchase_id')) AS purchase_id
+            ${PURCHASE_OF_LINE} AS purchase_id
        FROM external_transaction_items i
        JOIN external_transactions t ON t.id = i.transaction_id
        LEFT JOIN sealed_units u ON u.id = i.source_sealed_unit_id
@@ -110,4 +113,43 @@ async function sealedGains(user) {
   }));
 }
 
-module.exports = { sealedGains };
+// What one member sold out of a purchase, the last sale first: the lines sealedGains adds
+// up as sold. `card` is what the app knows of the card today (null for a unit sold
+// sealed), `entries` the copies of it they still have.
+async function sealedSales(user, purchaseId) {
+  const lines = await db.all(
+    `SELECT i.id, i.item_type, i.quantity, i.sale_price, i.purchase_cost, i.item_snapshot, t.completed_at AS sold_at
+       FROM external_transaction_items i
+       JOIN external_transactions t ON t.id = i.transaction_id
+       LEFT JOIN sealed_units u ON u.id = i.source_sealed_unit_id
+      WHERE t.user_id = ? AND t.transaction_type = 'sale' AND i.direction = 'given'
+        AND ${PURCHASE_OF_LINE} = ? AND NOT ${backInCollectionSql('i', 't.user_id')}
+      ORDER BY t.completed_at DESC, i.id DESC`,
+    [user.id, purchaseId]
+  );
+  const known = lines.map(line => ({ ...line, item: JSON.parse(line.item_snapshot || '{}') }));
+  const ids = JSON.stringify([...new Set(known.map(line => line.item.card_id).filter(Boolean))]);
+  const cards = new Map((await db.all(`SELECT * FROM card_cache WHERE id IN (SELECT value FROM json_each(?))`, [ids])).map(card => [card.id, card]));
+  const copies = new Map();
+  for (const copy of await db.all(
+    `SELECT id, card_id FROM collection WHERE user_id = ? AND list_type = 'collection' AND card_id IN (SELECT value FROM json_each(?))`,
+    [user.id, ids]
+  )) copies.set(copy.card_id, [...(copies.get(copy.card_id) || []), copy.id]);
+  return known.map(({ item, ...line }) => ({
+    id: line.id,
+    sold_at: line.sold_at,
+    quantity: Number(line.quantity) || 1,
+    sale_price: line.sale_price,
+    purchase_cost: line.purchase_cost,
+    name: item.name || item.product_name || null,
+    set_name: item.set_name || null,
+    number: item.number || null,
+    printing: item.printing || null,
+    language: item.language || null,
+    game: item.game || null,
+    card: cards.get(item.card_id) || null,
+    entries: copies.get(item.card_id) || [],
+  }));
+}
+
+module.exports = { sealedGains, sealedSales };

@@ -1,14 +1,10 @@
 import ProductPicture from './ProductPicture';
+import { percent, signed } from './gainText';
 import { priceText } from '../../utils/formatPrice';
 import { gainsOf, gainsTotal } from '../../utils/sealedView';
 import { useApi } from '../../utils/useApi';
 import { useFx } from '../../utils/useFx';
 import { useT } from '../../utils/i18n';
-
-// The word joiner keeps the sign on the amount's line.
-const signed = (amount) => `${amount < 0 ? '−' : '+'}\u2060${priceText(Math.abs(amount))}`;
-const percent = (gain, paid) => (gain == null || !(paid > 0) ? null
-  : `${gain < 0 ? '−' : '+'}${Math.abs(gain / paid * 100).toFixed(1)}%`);
 
 // What each product you bought has made: what it cost, what you sold out of it, what is
 // left. `purchases` are the ones the filters let through, `about` tells two of a name apart.
